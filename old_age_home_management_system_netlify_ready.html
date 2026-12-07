@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OLD AGE HOME MANAGEMENT SYSTEM</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- React & ReactDOM 18 CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone for JSX compilation in browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Firebase Compat SDKs (App, Auth, Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    @media print {
+      .print\:hidden { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useCallback } = React;
+
+    // =========================================================================
+    // 1. FIREBASE INITIALIZATION (COMPAT SDK)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAEI2q_P3tyAln9g3R5fHNU8dCc7IKjElk",
+      authDomain: "old-age-home-f5572.firebaseapp.com",
+      projectId: "old-age-home-f5572",
+      storageBucket: "old-age-home-f5572.firebasestorage.app",
+      messagingSenderId: "146015640949",
+      appId: "1:146015640949:web:19afce131198fd77d5073c",
+      measurementId: "G-X4FG65EWCM"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    const getColRef = (colName) => db.collection(colName);
+    const getDocRef = (colName, id) => db.collection(colName).doc(id);
+
+    // =========================================================================
+    // 2. CLEAN INLINE SVG ICONS (ZERO EXTERNAL BUNDLER DEPENDENCIES)
+    // =========================================================================
+    const SvgIcon = ({ children, className = 'w-5 h-5' }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+      >
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      LayoutDashboard: (p) => <SvgIcon {...p}><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></SvgIcon>,
+      Users: (p) => <SvgIcon {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></SvgIcon>,
+      Stethoscope: (p) => <SvgIcon {...p}><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></SvgIcon>,
+      BedDouble: (p) => <SvgIcon {...p}><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></SvgIcon>,
+      UserCheck: (p) => <SvgIcon {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></SvgIcon>,
+      CalendarCheck: (p) => <SvgIcon {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></SvgIcon>,
+      ClipboardList: (p) => <SvgIcon {...p}><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></SvgIcon>,
+      CreditCard: (p) => <SvgIcon {...p}><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></SvgIcon>,
+      FileText: (p) => <SvgIcon {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></SvgIcon>,
+      Bell: (p) => <SvgIcon {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></SvgIcon>,
+      Search: (p) => <SvgIcon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></SvgIcon>,
+      LogOut: (p) => <SvgIcon {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></SvgIcon>,
+      Menu: (p) => <SvgIcon {...p}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></SvgIcon>,
+      X: (p) => <SvgIcon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></SvgIcon>,
+      Plus: (p) => <SvgIcon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></SvgIcon>,
+      Edit2: (p) => <SvgIcon {...p}><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></SvgIcon>,
+      Trash2: (p) => <SvgIcon {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></SvgIcon>,
+      Eye: (p) => <SvgIcon {...p}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></SvgIcon>,
+      Printer: (p) => <SvgIcon {...p}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></SvgIcon>,
+      Download: (p) => <SvgIcon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></SvgIcon>,
+      AlertTriangle: (p) => <SvgIcon {...p}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></SvgIcon>,
+      CheckCircle2: (p) => <SvgIcon {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></SvgIcon>,
+      Clock: (p) => <SvgIcon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></SvgIcon>,
+      Shield: (p) => <SvgIcon {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></SvgIcon>,
+      ArrowRightLeft: (p) => <SvgIcon {...p}><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></SvgIcon>,
+      Building2: (p) => <SvgIcon {...p}><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></SvgIcon>,
+      HeartPulse: (p) => <SvgIcon {...p}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></SvgIcon>,
+      Upload: (p) => <SvgIcon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></SvgIcon>,
+      ChevronLeft: (p) => <SvgIcon {...p}><path d="m15 18-6-6 6-6"/></SvgIcon>,
+      ChevronRight: (p) => <SvgIcon {...p}><path d="m9 18 6-6-6-6"/></SvgIcon>,
+      Database: (p) => <SvgIcon {...p}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></SvgIcon>,
+      DollarSign: (p) => <SvgIcon {...p}><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></SvgIcon>,
+      TrendingUp: (p) => <SvgIcon {...p}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></SvgIcon>,
+      Activity: (p) => <SvgIcon {...p}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></SvgIcon>,
+      UserPlus: (p) => <SvgIcon {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></SvgIcon>,
+      AlertCircle: (p) => <SvgIcon {...p}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></SvgIcon>,
+      Lock: (p) => <SvgIcon {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></SvgIcon>,
+    };
+
+    // =========================================================================
+    // 3. UTILITY FUNCTIONS & CURATED ELDER-CARE PHOTOGRAPHY
+    // =========================================================================
+    const calculateAge = (dob) => {
+      if (!dob) return '';
+      const birth = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+      return age >= 0 ? age : 0;
+    };
+
+    const formatCurrency = (amount) => {
+      const num = Number(amount) || 0;
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 0,
+      }).format(num);
+    };
+
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    const nowTimeHHMM = () => {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+
+    const getTimeGreeting = () => {
+      const hr = new Date().getHours();
+      if (hr < 12) return 'Good Morning';
+      if (hr < 17) return 'Good Afternoon';
+      return 'Good Evening';
+    };
+
+    const formatTodayLong = () =>
+      new Date().toLocaleDateString('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      });
+
+    const ELDER_PHOTOS = {
+      loginHero: 'https://images.unsplash.com/photo-1581579438747-1dc8d17bbce4?auto=format&fit=crop&w=1200&q=80',
+      dashboardBanner: 'https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?auto=format&fit=crop&w=1200&q=80',
+      communitySpotlight: 'https://images.unsplash.com/photo-1516307365426-bea591f05011?auto=format&fit=crop&w=900&q=80',
+      resident1: 'https://images.unsplash.com/photo-1552058544-f2b08422138a?auto=format&fit=crop&w=300&q=80',
+      resident2: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=300&q=80',
+      resident3: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
+      staff1: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=300&q=80',
+      staff2: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=300&q=80',
+      staff3: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=300&q=80',
+    };
+
+    const resizeImageToBase64 = (file, maxSize = 200) =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let { width, height } = img;
+            if (width > height) {
+              if (width > maxSize) {
+                height = Math.round((height * maxSize) / width);
+                width = maxSize;
+              }
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.75));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+
+    const exportToCSV = (filename, headers, rows) => {
+      const escape = (val) => {
+        const str = String(val ?? '');
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+      const csvContent = [
+        headers.map(escape).join(','),
+        ...rows.map((r) => r.map(escape).join(',')),
+      ].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${filename}_${todayISO()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+
+    // =========================================================================
+    // 4. LIGHTWEIGHT RESPONSIVE SVG CHARTS (NO EXTERNAL CHART DEPENDENCIES)
+    // =========================================================================
+    const SimpleBarChart = ({ data, dataKey, color = '#2563EB' }) => {
+      const maxVal = Math.max(1, ...data.map((d) => d[dataKey] || 0));
+      return (
+        <div className="h-56 flex items-end justify-between gap-2 pt-6 pb-2 px-1">
+          {data.map((item, idx) => {
+            const val = item[dataKey] || 0;
+            const pct = Math.max(4, Math.round((val / maxVal) * 100));
+            return (
+              <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
+                <span className="text-[11px] font-semibold text-slate-600 mb-1">{val}</span>
+                <div className="w-full max-w-[36px] bg-slate-100 rounded-t-lg h-full flex items-end overflow-hidden">
+                  <div
+                    className="w-full rounded-t-lg transition-all duration-500"
+                    style={{ height: `${val === 0 ? 4 : pct}%`, backgroundColor: val === 0 ? '#E2E8F0' : color }}
+                  />
+                </div>
+                <span className="text-[11px] text-slate-500 mt-2 font-medium">{item.month}</span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    };
+
+    const GroupedFinanceChart = ({ data }) => {
+      const maxVal = Math.max(100, ...data.flatMap((d) => [d.Revenue || 0, d.Expenses || 0]));
+      return (
+        <div className="flex flex-col h-56">
+          <div className="flex items-center justify-end gap-4 text-[11px] text-slate-600 mb-2">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block" /> Revenue</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm bg-slate-400 inline-block" /> Expenses</span>
+          </div>
+          <div className="flex-1 flex items-end justify-between gap-2 pb-1">
+            {data.map((item, idx) => {
+              const revPct = Math.round(((item.Revenue || 0) / maxVal) * 100);
+              const expPct = Math.round(((item.Expenses || 0) / maxVal) * 100);
+              return (
+                <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end">
+                  <div className="w-full flex items-end justify-center gap-1 h-full">
+                    <div
+                      title={`Revenue: ${formatCurrency(item.Revenue)}`}
+                      className="w-3.5 sm:w-4 bg-blue-600 rounded-t transition-all duration-500"
+                      style={{ height: `${Math.max(4, revPct)}%` }}
+                    />
+                    <div
+                      title={`Expenses: ${formatCurrency(item.Expenses)}`}
+                      className="w-3.5 sm:w-4 bg-slate-400 rounded-t transition-all duration-500"
+                      style={{ height: `${Math.max(4, expPct)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11px] text-slate-500 mt-2 font-medium">{item.month}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    const OccupancyDonutChart = ({ occupied, available }) => {
+      const total = occupied + available;
+      const pct = total > 0 ? Math.round((occupied / total) * 100) : 0;
+      const radius = 56;
+      const circumference = 2 * Math.PI * radius;
+      const strokeDashoffset = circumference - (pct / 100) * circumference;
+
+      if (total === 0) {
+        return <div className="h-52 flex items-center justify-center text-xs text-slate-400">No rooms configured yet</div>;
+      }
+
+      return (
+        <div className="h-56 flex flex-col items-center justify-center">
+          <div className="relative w-36 h-36">
+            <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
+              <circle cx="70" cy="70" r={radius} fill="none" stroke="#E2E8F0" strokeWidth="16" />
+              <circle
+                cx="70"
+                cy="70"
+                r={radius}
+                fill="none"
+                stroke="#2563EB"
+                strokeWidth="16"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-2xl font-bold text-slate-900">{pct}%</span>
+              <span className="text-[11px] text-slate-500">Occupied</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-5 mt-3 text-xs text-slate-600">
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-blue-600" /> Occupied ({occupied})</span>
+            <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-200" /> Available ({available})</span>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 5. REUSABLE UI PRIMITIVES
+    // =========================================================================
+    const SafeAvatar = ({ src, name = 'U', size = 'md', ring = false }) => {
+      const [imgError, setImgError] = useState(false);
+      const sizes = {
+        xs: 'w-7 h-7 text-[11px]',
+        sm: 'w-9 h-9 text-xs',
+        md: 'w-10 h-10 text-sm',
+        lg: 'w-14 h-14 text-lg',
+        xl: 'w-16 h-16 text-xl',
+      };
+      const initials = (name || 'U')
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+
+      if (src && !imgError) {
+        return (
+          <img
+            src={src}
+            alt={name}
+            onError={() => setImgError(true)}
+            className={`${sizes[size] || sizes.md} rounded-full object-cover shrink-0 ${
+              ring ? 'ring-2 ring-white shadow-sm' : 'border border-slate-200'
+            }`}
+          />
+        );
+      }
+      return (
+        <div
+          className={`${sizes[size] || sizes.md} rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center shrink-0 ${
+            ring ? 'ring-2 ring-white shadow-sm' : ''
+          }`}
+        >
+          {initials}
+        </div>
+      );
+    };
+
+    const Badge = ({ children, variant = 'default' }) => {
+      const styles = {
+        default: 'bg-slate-100 text-slate-700 border-slate-200',
+        blue: 'bg-blue-50 text-blue-700 border-blue-200',
+        green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        amber: 'bg-amber-50 text-amber-700 border-amber-200',
+        red: 'bg-red-50 text-red-700 border-red-200',
+      };
+      return (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${styles[variant] || styles.default}`}>
+          {children}
+        </span>
+      );
+    };
+
+    const Modal = ({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl' }) => {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 overflow-y-auto print:bg-white print:p-0">
+          <div className={`bg-white rounded-xl shadow-xl border border-slate-200 w-full ${maxWidth} max-h-[90vh] flex flex-col overflow-hidden print:shadow-none print:border-0 print:max-h-none`}>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/60 print:hidden">
+              <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+              <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition">
+                <Icons.X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1">{children}</div>
+          </div>
+        </div>
+      );
+    };
+
+    const ConfirmModal = ({ isOpen, onClose, onConfirm, title, message, confirmLabel = 'Delete', loading }) => {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md p-6">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-full bg-red-50 text-red-600 shrink-0">
+                <Icons.AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+                <p className="text-sm text-slate-600 mt-1">{message}</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3 mt-6">
+              <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">
+                Cancel
+              </button>
+              <button onClick={onConfirm} disabled={loading} className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50">
+                {loading ? 'Processing...' : confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const Pagination = ({ page, totalPages, onPageChange }) => {
+      if (totalPages <= 1) return null;
+      return (
+        <div className="flex items-center justify-between px-4 py-3 border-t border-slate-200 bg-slate-50/50">
+          <p className="text-xs text-slate-600">
+            Page <span className="font-semibold">{page}</span> of <span className="font-semibold">{totalPages}</span>
+          </p>
+          <div className="flex items-center gap-1.5">
+            <button disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+              <Icons.ChevronLeft className="w-4 h-4" />
+            </button>
+            <button disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className="p-1.5 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40">
+              <Icons.ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    const EmptyState = ({ icon: Icon, title, description, action }) => (
+      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+        <div className="p-3.5 rounded-full bg-blue-50 text-blue-600 mb-3">
+          <Icon className="w-7 h-7" />
+        </div>
+        <h4 className="text-base font-semibold text-slate-900">{title}</h4>
+        <p className="text-sm text-slate-500 mt-1 max-w-sm">{description}</p>
+        {action && <div className="mt-4">{action}</div>}
+      </div>
+    );
+
+    const KpiCard = ({ title, value, icon: Icon, color = 'blue' }) => {
+      const colors = {
+        blue: 'bg-blue-50 text-blue-600',
+        indigo: 'bg-indigo-50 text-indigo-600',
+        emerald: 'bg-emerald-50 text-emerald-600',
+        amber: 'bg-amber-50 text-amber-600',
+        slate: 'bg-slate-100 text-slate-700',
+      };
+      return (
+        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-center gap-3.5">
+          <div className={`p-2.5 rounded-xl shrink-0 ${colors[color]}`}>
+            <Icon className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500 truncate">{title}</p>
+            <p className="text-lg font-bold text-slate-900 truncate">{value}</p>
+          </div>
+        </div>
+      );
+    };
+
+    const ToastOverlay = ({ toasts }) => (
+      <div className="fixed bottom-4 right-4 z-50 space-y-2 print:hidden">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+              t.type === 'error'
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            {t.type === 'error' ? <Icons.AlertCircle className="w-4 h-4 shrink-0" /> : <Icons.CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
+    );
+
+    // =========================================================================
+    // 6. AUTHENTICATION SCREEN (SPLIT-SCREEN ELDER-CARE UI)
+    // =========================================================================
+    const AuthScreen = ({ onNotify }) => {
+      const [mode, setMode] = useState('login');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [fullName, setFullName] = useState('');
+      const [role, setRole] = useState('Admin');
+      const [loading, setLoading] = useState(false);
+      const [error, setError] = useState('');
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
+        if (!email.trim() || !password.trim()) {
+          setError('Please enter both email and password.');
+          return;
+        }
+        if (mode === 'register' && password.length < 6) {
+          setError('Password must be at least 6 characters.');
+          return;
+        }
+        setLoading(true);
+        try {
+          if (mode === 'login') {
+            await auth.signInWithEmailAndPassword(email.trim(), password);
+            onNotify('Signed in successfully', 'success');
+          } else {
+            const cred = await auth.createUserWithEmailAndPassword(email.trim(), password);
+            await getDocRef('users', cred.user.uid).set({
+              uid: cred.user.uid,
+              fullName: fullName.trim() || email.split('@')[0],
+              email: email.trim(),
+              role,
+              createdAt: new Date().toISOString(),
+            });
+            onNotify('Admin account created successfully', 'success');
+          }
+        } catch (err) {
+          setError(err.message.replace('Firebase: ', ''));
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const handleQuickSession = async () => {
+        setError('');
+        setLoading(true);
+        try {
+          const cred = await auth.signInAnonymously();
+          await getDocRef('users', cred.user.uid).set(
+            {
+              uid: cred.user.uid,
+              fullName: 'Facility Administrator',
+              email: cred.user.email || 'admin@facility.local',
+              role: 'Admin',
+              createdAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+          onNotify('Authenticated into Admin Workspace', 'success');
+        } catch (err) {
+          setError(err.message.replace('Firebase: ', ''));
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+          {/* Left Split-Screen Visual */}
+          <div className="relative lg:w-1/2 min-h-[260px] lg:min-h-screen bg-blue-900 overflow-hidden flex flex-col justify-between p-8 lg:p-12 text-white">
+            <img src={ELDER_PHOTOS.loginHero} alt="Warm senior care community" className="absolute inset-0 w-full h-full object-cover opacity-55" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-blue-900/55 to-blue-950/40" />
+
+            <div className="relative z-10 flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center">
+                <Icons.HeartPulse className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <p className="text-sm font-bold tracking-wide uppercase">OLD AGE HOME</p>
+                <p className="text-xs text-blue-200">Care Management Suite</p>
+              </div>
+            </div>
+
+            <div className="relative z-10 my-8 lg:my-0 max-w-lg">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-medium text-blue-100 mb-4">
+                <Icons.Shield className="w-3.5 h-3.5" /> Compassionate Senior Living Platform
+              </span>
+              <h1 className="text-3xl lg:text-4xl font-bold leading-tight tracking-tight">
+                Caring for Every Resident with Warmth &amp; Precision.
+              </h1>
+              <p className="text-sm text-blue-100/90 mt-3 leading-relaxed">
+                Manage resident profiles, medical records, bed occupancy, staff attendance, visitor logs, and billing in one real-time healthcare workspace.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  <SafeAvatar src={ELDER_PHOTOS.resident1} name="Arthur Pendelton" size="sm" ring />
+                  <SafeAvatar src={ELDER_PHOTOS.resident2} name="Margaret Holloway" size="sm" ring />
+                  <SafeAvatar src={ELDER_PHOTOS.resident3} name="Robert Alvarez" size="sm" ring />
+                </div>
+                <p className="text-xs text-blue-100">Trusted by care teams, nurses &amp; facility directors</p>
+              </div>
+            </div>
+
+            <p className="relative z-10 text-xs text-blue-200/80 hidden lg:block">
+              Connected to Firebase Cloud Firestore &amp; Authentication
+            </p>
+          </div>
+
+          {/* Right Split-Screen Auth Form */}
+          <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-10">
+            <div className="w-full max-w-md">
+              <div className="mb-6">
+                <h2 className="text-2xl font-bold text-slate-900">Welcome Back</h2>
+                <p className="text-sm text-slate-500 mt-1">Sign in to access the Old Age Home Management System</p>
+              </div>
+
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-7">
+                <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
+                  <button
+                    type="button"
+                    onClick={() => { setMode('login'); setError(''); }}
+                    className={`flex-1 py-2 text-sm font-medium rounded-lg transition ${mode === 'login' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                  >
+                    Admin Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setMode('register'); setError(''); }}
+                    className={`flex-1 py-2 text-sm font-medium rounded-lg transition ${mode === 'register' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                  >
+                    Register Account
+                  </button>
+                </div>
+
+                {error && (
+                  <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                    <Icons.AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {mode === 'register' && (
+                    <>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
+                        <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Dr. Sarah Jenkins" className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Role Assignment</label>
+                        <select value={role} onChange={(e) => setRole(e.target.value)} className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                          <option value="Admin">Admin (Full System Access)</option>
+                          <option value="Medical Officer">Medical Officer (Clinical &amp; Resident Access)</option>
+                          <option value="Care Coordinator">Care Coordinator (Operations Only)</option>
+                        </select>
+                      </div>
+                    </>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Work Email</label>
+                    <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@healthcare.org" className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Password</label>
+                    <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                  </div>
+
+                  <button type="submit" disabled={loading} className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition shadow-sm disabled:opacity-60">
+                    {loading ? 'Authenticating...' : mode === 'login' ? 'Sign In to Dashboard' : 'Create Admin Account'}
+                  </button>
+                </form>
+
+                <div className="relative my-5">
+                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200" /></div>
+                  <div className="relative flex justify-center text-xs"><span className="px-2 bg-white text-slate-400">Or quick workspace access</span></div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleQuickSession}
+                  disabled={loading}
+                  className="w-full py-2.5 px-4 bg-blue-50/70 hover:bg-blue-100/70 text-blue-700 border border-blue-200 text-sm font-medium rounded-xl transition flex items-center justify-center gap-2"
+                >
+                  <Icons.Shield className="w-4 h-4 text-blue-600" />
+                  Continue with Authorized Admin Session
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 7. MAIN APPLICATION SHELL
+    // =========================================================================
+    function App() {
+      const [user, setUser] = useState(null);
+      const [authReady, setAuthReady] = useState(false);
+
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+      const [globalSearch, setGlobalSearch] = useState('');
+      const [notifOpen, setNotifOpen] = useState(false);
+      const [toasts, setToasts] = useState([]);
+      const [seeding, setSeeding] = useState(false);
+
+      const [usersList, setUsersList] = useState([]);
+      const [residents, setResidents] = useState([]);
+      const [medicalRecords, setMedicalRecords] = useState([]);
+      const [rooms, setRooms] = useState([]);
+      const [beds, setBeds] = useState([]);
+      const [staff, setStaff] = useState([]);
+      const [attendance, setAttendance] = useState([]);
+      const [visitors, setVisitors] = useState([]);
+      const [payments, setPayments] = useState([]);
+      const [expenses, setExpenses] = useState([]);
+      const [activityLogs, setActivityLogs] = useState([]);
+      const [dataLoading, setDataLoading] = useState(true);
+
+      const notify = useCallback((message, type = 'success') => {
+        const id = Date.now() + Math.random();
+        setToasts((prev) => [...prev, { id, message, type }]);
+        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3800);
+      }, []);
+
+      const logActivity = useCallback(async (action, module, details) => {
+        try {
+          await getColRef('activityLogs').add({
+            action,
+            module,
+            details,
+            performedBy: user?.email || 'Admin',
+            timestamp: new Date().toISOString(),
+          });
+        } catch (e) {
+          console.error('Activity log error:', e);
+        }
+      }, [user]);
+
+      useEffect(() => {
+        const unsub = auth.onAuthStateChanged((currentUser) => {
+          setUser(currentUser);
+          setAuthReady(true);
+        });
+        return () => unsub();
+      }, []);
+
+      useEffect(() => {
+        if (!user) {
+          setDataLoading(false);
+          return;
+        }
+        setDataLoading(true);
+        const colMap = [
+          ['users', setUsersList],
+          ['residents', setResidents],
+          ['medicalRecords', setMedicalRecords],
+          ['rooms', setRooms],
+          ['beds', setBeds],
+          ['staff', setStaff],
+          ['attendance', setAttendance],
+          ['visitors', setVisitors],
+          ['payments', setPayments],
+          ['expenses', setExpenses],
+          ['activityLogs', setActivityLogs],
+        ];
+
+        const unsubs = colMap.map(([name, setter]) =>
+          getColRef(name).onSnapshot(
+            (snap) => {
+              const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+              setter(items);
+              if (name === 'residents') setDataLoading(false);
+            },
+            (err) => {
+              console.error(`Firestore error on ${name}:`, err);
+              setDataLoading(false);
+            }
+          )
+        );
+        return () => unsubs.forEach((u) => u());
+      }, [user]);
+
+      const currentUserProfile = useMemo(() => {
+        if (!user) return null;
+        const found = usersList.find((u) => u.uid === user.uid || u.id === user.uid);
+        return found || {
+          fullName: user.email ? user.email.split('@')[0] : 'Facility Administrator',
+          email: user.email || 'admin@facility.local',
+          role: 'Admin',
+        };
+      }, [user, usersList]);
+
+      const canAccessMedical =
+        currentUserProfile?.role === 'Admin' ||
+        currentUserProfile?.role === 'Medical Officer';
+
+      const notifications = useMemo(() => {
+        const list = [];
+        const now = new Date();
+        const in7Days = new Date();
+        in7Days.setDate(now.getDate() + 7);
+
+        medicalRecords.forEach((rec) => {
+          const res = residents.find((r) => r.id === rec.residentId);
+          const resName = res ? res.fullName : 'Unknown Resident';
+          if (rec.isCritical) {
+            list.push({
+              id: `crit-${rec.id}`,
+              type: 'critical',
+              title: `Critical Medical Alert: ${resName}`,
+              message: `${rec.conditions || 'High priority care'}${rec.allergies ? ` • Allergies: ${rec.allergies}` : ''}`,
+              tab: 'medical',
+              date: rec.updatedAt || rec.lastCheckup || todayISO(),
+            });
+          }
+          if (rec.nextAppointment) {
+            const appt = new Date(rec.nextAppointment);
+            if (appt >= new Date(todayISO()) && appt <= in7Days) {
+              list.push({
+                id: `appt-${rec.id}`,
+                type: 'appointment',
+                title: `Upcoming Checkup: ${resName}`,
+                message: `Scheduled on ${rec.nextAppointment} with ${rec.doctorName || 'Assigned Doctor'}`,
+                tab: 'medical',
+                date: rec.nextAppointment,
+              });
+            }
+          }
+        });
+
+        payments
+          .filter((p) => p.status === 'Pending' || p.status === 'Overdue')
+          .forEach((p) => {
+            const res = residents.find((r) => r.id === p.residentId);
+            list.push({
+              id: `pay-${p.id}`,
+              type: p.status === 'Overdue' ? 'critical' : 'warning',
+              title: `${p.status} Payment: ${res?.fullName || 'Resident'}`,
+              message: `${formatCurrency(p.amount)} due (${p.paymentDate})`,
+              tab: 'finance',
+              date: p.paymentDate,
+            });
+          });
+
+        if (beds.length > 0) {
+          const occupied = beds.filter((b) => b.status === 'Occupied').length;
+          const pct = Math.round((occupied / beds.length) * 100);
+          if (pct >= 85) {
+            list.push({
+              id: 'low-beds',
+              type: 'warning',
+              title: 'High Room Occupancy Warning',
+              message: `${pct}% of beds are currently occupied (${beds.length - occupied} available).`,
+              tab: 'rooms',
+              date: todayISO(),
+            });
+          }
+        }
+        return list;
+      }, [medicalRecords, residents, payments, beds]);
+
+      const handleSeedSampleData = async () => {
+        setSeeding(true);
+        try {
+          const batch = db.batch();
+
+          const room1Ref = getColRef('rooms').doc();
+          const room2Ref = getColRef('rooms').doc();
+          const room3Ref = getColRef('rooms').doc();
+          batch.set(room1Ref, { roomNumber: '101', roomType: 'Single Suite', capacity: 1, floor: '1st Floor', createdAt: new Date().toISOString() });
+          batch.set(room2Ref, { roomNumber: '102', roomType: 'Double Room', capacity: 2, floor: '1st Floor', createdAt: new Date().toISOString() });
+          batch.set(room3Ref, { roomNumber: '201', roomType: 'Memory Care', capacity: 2, floor: '2nd Floor', createdAt: new Date().toISOString() });
+
+          const bed1Ref = getColRef('beds').doc();
+          const bed2Ref = getColRef('beds').doc();
+          const bed3Ref = getColRef('beds').doc();
+          const bed4Ref = getColRef('beds').doc();
+          const bed5Ref = getColRef('beds').doc();
+
+          const stf1Ref = getColRef('staff').doc();
+          const stf2Ref = getColRef('staff').doc();
+          const stf3Ref = getColRef('staff').doc();
+          batch.set(stf1Ref, {
+            staffCode: 'STF-001', fullName: 'Dr. Eleanor Vance', age: 42, gender: 'Female',
+            phone: '+1 555-0101', email: 'eleanor.vance@carehome.org', address: '42 Maple Ave',
+            designation: 'Doctor', joiningDate: '2024-02-15', salary: 8500, department: 'Clinical Care', status: 'Active', photo: ELDER_PHOTOS.staff1,
+          });
+          batch.set(stf2Ref, {
+            staffCode: 'STF-002', fullName: 'Marcus Chen', age: 34, gender: 'Male',
+            phone: '+1 555-0102', email: 'marcus.chen@carehome.org', address: '18 Oak Street',
+            designation: 'Registered Nurse', joiningDate: '2024-06-01', salary: 5200, department: 'Nursing', status: 'Active', photo: ELDER_PHOTOS.staff2,
+          });
+          batch.set(stf3Ref, {
+            staffCode: 'STF-003', fullName: 'Priya Patel', age: 29, gender: 'Female',
+            phone: '+1 555-0103', email: 'priya.patel@carehome.org', address: '91 Pine Road',
+            designation: 'Caregiver', joiningDate: '2025-01-10', salary: 3400, department: 'Assisted Living', status: 'Active', photo: ELDER_PHOTOS.staff3,
+          });
+
+          const res1Ref = getColRef('residents').doc();
+          const res2Ref = getColRef('residents').doc();
+          const res3Ref = getColRef('residents').doc();
+
+          batch.set(res1Ref, {
+            residentCode: 'RES-2026-001', fullName: 'Arthur Pendelton', dob: '1945-04-12', age: calculateAge('1945-04-12'),
+            gender: 'Male', bloodGroup: 'O+', phone: '+1 555-0201', email: 'arthur.p@example.com',
+            address: '120 Elm St, Springfield', admissionDate: todayISO(),
+            guardianName: 'Claire Pendelton', relationship: 'Daughter', emergencyContact: '+1 555-0299',
+            secondaryContact: '+1 555-0298', familyAddress: '45 Birch Ln, Springfield',
+            roomId: room1Ref.id, roomNumber: '101', bedId: bed1Ref.id, bedNumber: '101-B1',
+            admissionReason: 'Post-hip recovery & daily assisted living', assignedStaffId: stf2Ref.id,
+            status: 'Active', photo: ELDER_PHOTOS.resident1, admissionHistory: [{ date: todayISO(), note: 'Admitted to Room 101, Bed 101-B1' }],
+          });
+          batch.set(res2Ref, {
+            residentCode: 'RES-2026-002', fullName: 'Margaret Holloway', dob: '1941-09-23', age: calculateAge('1941-09-23'),
+            gender: 'Female', bloodGroup: 'A+', phone: '+1 555-0202', email: 'm.holloway@example.com',
+            address: '88 Cedar Blvd, Springfield', admissionDate: todayISO(),
+            guardianName: 'David Holloway', relationship: 'Son', emergencyContact: '+1 555-0288',
+            secondaryContact: '', familyAddress: '88 Cedar Blvd, Springfield',
+            roomId: room2Ref.id, roomNumber: '102', bedId: bed2Ref.id, bedNumber: '102-B1',
+            admissionReason: 'Hypertension monitoring & geriatric care', assignedStaffId: stf1Ref.id,
+            status: 'Active', photo: ELDER_PHOTOS.resident2, admissionHistory: [{ date: todayISO(), note: 'Admitted to Room 102, Bed 102-B1' }],
+          });
+          batch.set(res3Ref, {
+            residentCode: 'RES-2026-003', fullName: 'Robert Alvarez', dob: '1939-11-05', age: calculateAge('1939-11-05'),
+            gender: 'Male', bloodGroup: 'B+', phone: '+1 555-0203', email: 'r.alvarez@example.com',
+            address: '214 Willow Ct, Springfield', admissionDate: todayISO(),
+            guardianName: 'Elena Alvarez', relationship: 'Niece', emergencyContact: '+1 555-0277',
+            secondaryContact: '', familyAddress: '19 Sunset Dr, Springfield',
+            roomId: room3Ref.id, roomNumber: '201', bedId: bed4Ref.id, bedNumber: '201-B1',
+            admissionReason: 'Memory care support', assignedStaffId: stf3Ref.id,
+            status: 'Active', photo: ELDER_PHOTOS.resident3, admissionHistory: [{ date: todayISO(), note: 'Admitted to Room 201, Bed 201-B1' }],
+          });
+
+          batch.set(bed1Ref, { roomId: room1Ref.id, roomNumber: '101', bedNumber: '101-B1', status: 'Occupied', residentId: res1Ref.id, residentName: 'Arthur Pendelton' });
+          batch.set(bed2Ref, { roomId: room2Ref.id, roomNumber: '102', bedNumber: '102-B1', status: 'Occupied', residentId: res2Ref.id, residentName: 'Margaret Holloway' });
+          batch.set(bed3Ref, { roomId: room2Ref.id, roomNumber: '102', bedNumber: '102-B2', status: 'Available', residentId: null, residentName: '' });
+          batch.set(bed4Ref, { roomId: room3Ref.id, roomNumber: '201', bedNumber: '201-B1', status: 'Occupied', residentId: res3Ref.id, residentName: 'Robert Alvarez' });
+          batch.set(bed5Ref, { roomId: room3Ref.id, roomNumber: '201', bedNumber: '201-B2', status: 'Available', residentId: null, residentName: '' });
+
+          const nextApptDate = new Date();
+          nextApptDate.setDate(nextApptDate.getDate() + 3);
+          const nextApptStr = nextApptDate.toISOString().split('T')[0];
+
+          batch.set(getColRef('medicalRecords').doc(), {
+            residentId: res1Ref.id, conditions: 'Osteoarthritis, Mild Hypertension',
+            history: 'Right hip replacement in 2023', allergies: 'Penicillin',
+            medications: 'Lisinopril, Calcium + Vitamin D', dosage: '10mg / 500mg',
+            schedule: 'Morning after breakfast', doctorName: 'Dr. Eleanor Vance',
+            doctorContact: '+1 555-0101', lastCheckup: todayISO(), nextAppointment: nextApptStr,
+            notes: 'Responding well to physiotherapy.', isCritical: false, updatedAt: new Date().toISOString(),
+          });
+          batch.set(getColRef('medicalRecords').doc(), {
+            residentId: res2Ref.id, conditions: 'Type 2 Diabetes, Atrial Fibrillation',
+            history: 'Cardiac stent placement 2021', allergies: 'Sulfa Drugs',
+            medications: 'Metformin, Apixaban', dosage: '500mg / 5mg',
+            schedule: 'Twice daily (8 AM & 8 PM)', doctorName: 'Dr. Eleanor Vance',
+            doctorContact: '+1 555-0101', lastCheckup: todayISO(), nextAppointment: nextApptStr,
+            notes: 'Monitor fasting blood glucose every morning.', isCritical: true, updatedAt: new Date().toISOString(),
+          });
+
+          batch.set(getColRef('payments').doc(), {
+            residentId: res1Ref.id, amount: 3200, paymentDate: todayISO(),
+            method: 'Bank Transfer', transactionId: 'TXN-90841', status: 'Paid', notes: 'Monthly care fee',
+          });
+          batch.set(getColRef('payments').doc(), {
+            residentId: res2Ref.id, amount: 2800, paymentDate: todayISO(),
+            method: 'UPI', transactionId: 'TXN-90842', status: 'Pending', notes: 'Monthly care fee',
+          });
+          batch.set(getColRef('expenses').doc(), {
+            title: 'Pharmacy & Medical Supplies', category: 'Medical Supplies',
+            amount: 1450, date: todayISO(), notes: 'Monthly stock replenishment',
+          });
+          batch.set(getColRef('expenses').doc(), {
+            title: 'Organic Kitchen & Nutrition', category: 'Food & Nutrition',
+            amount: 2100, date: todayISO(), notes: 'Dietary meal supplies',
+          });
+          batch.set(getColRef('visitors').doc(), {
+            visitorName: 'Claire Pendelton', phone: '+1 555-0299',
+            residentId: res1Ref.id, relationship: 'Daughter',
+            visitDate: todayISO(), checkInTime: '10:30', checkOutTime: '', purpose: 'Family visit',
+          });
+          batch.set(getColRef('activityLogs').doc(), {
+            action: 'Seeded Data', module: 'System',
+            details: 'Loaded sample healthcare facility records into Firestore',
+            performedBy: user?.email || 'Admin', timestamp: new Date().toISOString(),
+          });
+
+          await batch.commit();
+          notify('Sample healthcare records loaded into Firestore!', 'success');
+        } catch (err) {
+          console.error(err);
+          notify('Failed to load sample data: ' + err.message, 'error');
+        } finally {
+          setSeeding(false);
+        }
+      };
+
+      const handleLogout = async () => {
+        try {
+          await auth.signOut();
+          notify('Signed out successfully', 'success');
+        } catch {
+          notify('Error signing out', 'error');
+        }
+      };
+
+      if (!authReady) {
+        return (
+          <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+              <p className="text-sm font-medium text-slate-600">Initializing Healthcare Portal...</p>
+            </div>
+          </div>
+        );
+      }
+
+      if (!user) {
+        return (
+          <>
+            <AuthScreen onNotify={notify} />
+            <ToastOverlay toasts={toasts} />
+          </>
+        );
+      }
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: Icons.LayoutDashboard },
+        { id: 'residents', label: 'Residents', icon: Icons.Users },
+        { id: 'medical', label: 'Medical Records', icon: Icons.Stethoscope },
+        { id: 'rooms', label: 'Rooms & Beds', icon: Icons.BedDouble },
+        { id: 'staff', label: 'Staff Directory', icon: Icons.UserCheck },
+        { id: 'attendance', label: 'Attendance', icon: Icons.CalendarCheck },
+        { id: 'visitors', label: 'Visitors', icon: Icons.ClipboardList },
+        { id: 'finance', label: 'Payments & Expenses', icon: Icons.CreditCard },
+        { id: 'reports', label: 'Reports & Docs', icon: Icons.FileText },
+        { id: 'alerts', label: 'Alerts Center', icon: Icons.Bell, badge: notifications.length },
+      ];
+
+      return (
+        <div className="min-h-screen bg-slate-50 flex text-slate-900">
+          {sidebarOpen && (
+            <div className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-200 lg:translate-x-0 lg:static print:hidden ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Icons.HeartPulse className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-sm font-extrabold text-slate-900 tracking-tight leading-tight truncate">OLD AGE HOME</h1>
+                <p className="text-[11px] font-semibold text-blue-600 truncate">Care Management App</p>
+              </div>
+              <button onClick={() => setSidebarOpen(false)} className="ml-auto lg:hidden p-1 text-slate-400 hover:text-slate-600">
+                <Icons.X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-4 pt-4 pb-2">
+              <div className="p-3 rounded-2xl bg-gradient-to-br from-blue-50/90 to-slate-50 border border-blue-100/80 flex items-center gap-3">
+                <div className="relative shrink-0">
+                  <SafeAvatar src={ELDER_PHOTOS.staff1} name={currentUserProfile?.fullName || 'Admin'} size="md" ring />
+                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-900 truncate">{currentUserProfile?.fullName}</p>
+                  <span className="inline-flex items-center px-2 py-0.5 mt-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">
+                    {currentUserProfile?.role}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setSidebarOpen(false); }}
+                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+                      active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 ${active ? 'text-white' : 'text-slate-400'}`} />
+                      {item.label}
+                    </span>
+                    {item.badge > 0 && (
+                      <span className={`px-2 py-0.5 text-xs font-semibold rounded-full ${active ? 'bg-white/20 text-white' : 'bg-red-100 text-red-700'}`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-slate-200 bg-slate-50/70">
+              <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition">
+                <Icons.LogOut className="w-3.5 h-3.5" />
+                Sign Out
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Content */}
+          <div className="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+            <header className="h-16 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 print:hidden">
+              <div className="flex items-center gap-3 flex-1 max-w-xl">
+                <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                  <Icons.Menu className="w-5 h-5" />
+                </button>
+                <div className="lg:hidden flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+                    <Icons.HeartPulse className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs font-extrabold text-slate-900">OLD AGE HOME</span>
+                </div>
+                <div className="relative flex-1 hidden sm:block">
+                  <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={globalSearch}
+                    onChange={(e) => setGlobalSearch(e.target.value)}
+                    placeholder="Quick search residents, staff, rooms..."
+                    className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button onClick={() => setActiveTab('residents')} className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                  <Icons.Plus className="w-3.5 h-3.5" /> New Resident
+                </button>
+
+                <div className="relative">
+                  <button onClick={() => setNotifOpen(!notifOpen)} className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition">
+                    <Icons.Bell className="w-5 h-5" />
+                    {notifications.length > 0 && (
+                      <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                        {notifications.length > 9 ? '9+' : notifications.length}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden">
+                      <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                        <span className="text-sm font-semibold text-slate-900">Live Alerts</span>
+                        <button onClick={() => { setNotifOpen(false); setActiveTab('alerts'); }} className="text-xs font-medium text-blue-600 hover:underline">
+                          View All
+                        </button>
+                      </div>
+                      <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+                        {notifications.length === 0 ? (
+                          <p className="p-4 text-xs text-slate-500 text-center">No active alerts</p>
+                        ) : (
+                          notifications.slice(0, 6).map((n) => (
+                            <button key={n.id} onClick={() => { setActiveTab(n.tab); setNotifOpen(false); }} className="w-full text-left p-3 hover:bg-slate-50 transition">
+                              <p className="text-xs font-semibold text-slate-900">{n.title}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">{n.message}</p>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </header>
+
+            <main className="flex-1 p-4 lg:p-6 overflow-x-hidden">
+              {dataLoading ? (
+                <div className="flex items-center justify-center py-24">
+                  <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : (
+                <>
+                  {activeTab === 'dashboard' && (
+                    <DashboardModule
+                      residents={residents}
+                      beds={beds}
+                      staff={staff}
+                      payments={payments}
+                      expenses={expenses}
+                      medicalRecords={medicalRecords}
+                      activityLogs={activityLogs}
+                      userName={currentUserProfile?.fullName}
+                      onNavigate={setActiveTab}
+                      onSeed={handleSeedSampleData}
+                      seeding={seeding}
+                    />
+                  )}
+                  {activeTab === 'residents' && (
+                    <ResidentsModule residents={residents} rooms={rooms} beds={beds} staff={staff} medicalRecords={medicalRecords} globalSearch={globalSearch} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'medical' && (
+                    <MedicalModule medicalRecords={medicalRecords} residents={residents} canAccess={canAccessMedical} userRole={currentUserProfile?.role} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'rooms' && (
+                    <RoomsModule rooms={rooms} beds={beds} residents={residents} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'staff' && (
+                    <StaffModule staff={staff} globalSearch={globalSearch} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'attendance' && (
+                    <AttendanceModule staff={staff} attendance={attendance} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'visitors' && (
+                    <VisitorsModule visitors={visitors} residents={residents} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'finance' && (
+                    <FinanceModule payments={payments} expenses={expenses} residents={residents} notify={notify} logActivity={logActivity} />
+                  )}
+                  {activeTab === 'reports' && (
+                    <ReportsModule residents={residents} medicalRecords={medicalRecords} staff={staff} attendance={attendance} rooms={rooms} beds={beds} payments={payments} expenses={expenses} notify={notify} />
+                  )}
+                  {activeTab === 'alerts' && (
+                    <AlertsModule notifications={notifications} onNavigate={setActiveTab} />
+                  )}
+                </>
+              )}
+            </main>
+          </div>
+
+          {/* Mobile Bottom Nav */}
+          <nav className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 flex items-center justify-around py-2 px-2 lg:hidden print:hidden">
+            {[
+              { id: 'dashboard', label: 'Home', icon: Icons.LayoutDashboard },
+              { id: 'residents', label: 'Residents', icon: Icons.Users },
+              { id: 'rooms', label: 'Rooms', icon: Icons.BedDouble },
+              { id: 'medical', label: 'Medical', icon: Icons.Stethoscope },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button key={item.id} onClick={() => setActiveTab(item.id)} className={`flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium transition ${active ? 'text-blue-600' : 'text-slate-500'}`}>
+                  <Icon className="w-5 h-5" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+            <button onClick={() => setSidebarOpen(true)} className="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium text-slate-500">
+              <Icons.Menu className="w-5 h-5" />
+              <span>More</span>
+            </button>
+          </nav>
+
+          <ToastOverlay toasts={toasts} />
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // MODULE 1: ADMIN DASHBOARD
+    // =========================================================================
+    const DashboardModule = ({ residents, beds, staff, payments, expenses, medicalRecords, activityLogs, userName, onNavigate, onSeed, seeding }) => {
+      const occupiedBeds = beds.filter((b) => b.status === 'Occupied').length;
+      const availableBeds = beds.filter((b) => b.status === 'Available').length;
+      const occupancyPct = beds.length > 0 ? Math.round((occupiedBeds / beds.length) * 100) : 0;
+      const activeStaff = staff.filter((s) => s.status !== 'Inactive').length;
+
+      const currentMonth = todayISO().slice(0, 7);
+      const monthlyRevenue = payments
+        .filter((p) => p.status === 'Paid' && (p.paymentDate || '').startsWith(currentMonth))
+        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+      const pendingPaymentsTotal = payments
+        .filter((p) => p.status === 'Pending' || p.status === 'Overdue')
+        .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+      const regChartData = useMemo(() => {
+        const months = [];
+        const now = new Date();
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('default', { month: 'short' });
+          const count = residents.filter((r) => (r.admissionDate || '').startsWith(key)).length;
+          months.push({ month: label, Registrations: count });
+        }
+        return months;
+      }, [residents]);
+
+      const financeChartData = useMemo(() => {
+        const months = [];
+        const now = new Date();
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('default', { month: 'short' });
+          const rev = payments.filter((p) => p.status === 'Paid' && (p.paymentDate || '').startsWith(key)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+          const exp = expenses.filter((e) => (e.date || '').startsWith(key)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          months.push({ month: label, Revenue: rev, Expenses: exp });
+        }
+        return months;
+      }, [payments, expenses]);
+
+      const recentResidents = [...residents].sort((a, b) => (b.admissionDate || '').localeCompare(a.admissionDate || '')).slice(0, 5);
+      const recentLogs = [...activityLogs].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || '')).slice(0, 6);
+      const upcomingAppointments = medicalRecords.filter((m) => m.nextAppointment && m.nextAppointment >= todayISO()).sort((a, b) => a.nextAppointment.localeCompare(b.nextAppointment)).slice(0, 5);
+      const criticalAlerts = medicalRecords.filter((m) => m.isCritical).slice(0, 5);
+      const isEmptyDB = residents.length === 0 && beds.length === 0 && staff.length === 0;
+
+      return (
+        <div className="space-y-6">
+          {/* Welcome Hero Banner */}
+          <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 text-white shadow-sm border border-blue-500/20">
+            <img src={ELDER_PHOTOS.dashboardBanner} alt="Senior living care" className="absolute right-0 top-0 h-full w-full md:w-1/2 object-cover opacity-30 md:opacity-45 mix-blend-luminosity" />
+            <div className="absolute inset-0 bg-gradient-to-r from-blue-800/95 via-blue-700/85 to-transparent" />
+            <div className="relative z-10 p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+              <div className="max-w-xl">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-medium text-blue-50 mb-3">
+                  <span>{formatTodayLong()}</span>
+                  <span>•</span>
+                  <span>{occupancyPct}% Occupancy</span>
+                </div>
+                <h2 className="text-2xl lg:text-3xl font-bold tracking-tight">
+                  {getTimeGreeting()}, {userName || 'Administrator'}
+                </h2>
+                <p className="text-sm text-blue-100 mt-1.5">
+                  Here is today's live overview of your senior care community, medical schedules, and facility operations.
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5 mt-5">
+                  <button onClick={() => onNavigate('residents')} className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-blue-700 hover:bg-blue-50 text-xs font-semibold rounded-xl shadow-sm transition">
+                    <Icons.UserPlus className="w-3.5 h-3.5" /> New Resident
+                  </button>
+                  <button onClick={() => onNavigate('visitors')} className="inline-flex items-center gap-1.5 px-4 py-2 bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-semibold rounded-xl backdrop-blur-sm transition">
+                    <Icons.ClipboardList className="w-3.5 h-3.5" /> Log Visitor
+                  </button>
+                  {isEmptyDB && (
+                    <button onClick={onSeed} disabled={seeding} className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold rounded-xl shadow-sm transition disabled:opacity-60">
+                      <Icons.Database className="w-3.5 h-3.5" />
+                      {seeding ? 'Loading Sample Data...' : 'Load Sample Healthcare Data'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="hidden md:flex items-center gap-3 bg-white/15 backdrop-blur-md border border-white/20 rounded-2xl p-3.5 shrink-0">
+                <div className="flex -space-x-2.5">
+                  {(residents.length > 0 ? residents.slice(0, 3) : [
+                    { id: '1', fullName: 'Arthur Pendelton', photo: ELDER_PHOTOS.resident1 },
+                    { id: '2', fullName: 'Margaret Holloway', photo: ELDER_PHOTOS.resident2 },
+                    { id: '3', fullName: 'Robert Alvarez', photo: ELDER_PHOTOS.resident3 },
+                  ]).map((r) => (
+                    <SafeAvatar key={r.id} src={r.photo} name={r.fullName} size="md" ring />
+                  ))}
+                </div>
+                <div className="pr-2">
+                  <p className="text-xs font-bold text-white">{residents.length} Residents</p>
+                  <p className="text-[11px] text-blue-100">{availableBeds} beds available</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <KpiCard title="Total Residents" value={residents.length} icon={Icons.Users} color="blue" />
+            <KpiCard title="Occupied Beds" value={occupiedBeds} icon={Icons.BedDouble} color="indigo" />
+            <KpiCard title="Available Beds" value={availableBeds} icon={Icons.Building2} color="emerald" />
+            <KpiCard title="Active Staff" value={activeStaff} icon={Icons.UserCheck} color="slate" />
+            <KpiCard title="Monthly Revenue" value={formatCurrency(monthlyRevenue)} icon={Icons.TrendingUp} color="emerald" />
+            <KpiCard title="Pending Dues" value={formatCurrency(pendingPaymentsTotal)} icon={Icons.DollarSign} color="amber" />
+          </div>
+
+          {/* Charts Row */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-900 mb-2">Monthly Resident Registrations</h3>
+              <SimpleBarChart data={regChartData} dataKey="Registrations" color="#2563EB" />
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-900 mb-2">Revenue vs. Monthly Expenses</h3>
+              <GroupedFinanceChart data={financeChartData} />
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-900 mb-2">Room Occupancy</h3>
+              <OccupancyDonutChart occupied={occupiedBeds} available={availableBeds} />
+            </div>
+          </div>
+
+          {/* Bottom Panels */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-semibold text-slate-900">Recent Resident Registrations</h3>
+                <button onClick={() => onNavigate('residents')} className="text-xs font-medium text-blue-600 hover:underline">View All</button>
+              </div>
+              {recentResidents.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">No residents registered yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {recentResidents.map((r) => (
+                    <div key={r.id} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <SafeAvatar src={r.photo} name={r.fullName} size="sm" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 truncate">{r.fullName}</p>
+                          <p className="text-xs text-slate-500 truncate">{r.residentCode} • Room {r.roomNumber || 'Unassigned'}</p>
+                        </div>
+                      </div>
+                      <Badge variant={r.status === 'Active' ? 'green' : 'amber'}>{r.status}</Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+              <div className="relative h-40 bg-slate-100">
+                <img src={ELDER_PHOTOS.communitySpotlight} alt="Care community spotlight" className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-slate-900/20 to-transparent" />
+                <div className="absolute bottom-3 left-4 right-4 text-white">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-600/90">Care Community</span>
+                  <h3 className="text-base font-bold mt-1">Resident Wellness Spotlight</h3>
+                </div>
+              </div>
+              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Dedicated daily care, personalized medication tracking, and warm family engagement keep every resident safe, active, and connected.
+                </p>
+                <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                  <div className="p-2.5 rounded-xl bg-blue-50/70">
+                    <p className="text-[11px] text-slate-500">Active Care Team</p>
+                    <p className="text-sm font-bold text-blue-700">{activeStaff} Staff</p>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-50/70">
+                    <p className="text-[11px] text-slate-500">Open Beds</p>
+                    <p className="text-sm font-bold text-emerald-700">{availableBeds} Available</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-semibold text-slate-900">Upcoming Medical Appointments</h3>
+                  <button onClick={() => onNavigate('medical')} className="text-xs font-medium text-blue-600 hover:underline">Medical Log</button>
+                </div>
+                {upcomingAppointments.length === 0 ? (
+                  <p className="text-xs text-slate-400">No upcoming appointments scheduled.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {upcomingAppointments.map((m) => {
+                      const res = residents.find((r) => r.id === m.residentId);
+                      return (
+                        <div key={m.id} className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-blue-50/60 border border-blue-100">
+                          <span className="font-medium text-slate-800">{res?.fullName || 'Resident'} — {m.doctorName || 'Doctor'}</span>
+                          <span className="font-semibold text-blue-700">{m.nextAppointment}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-slate-100">
+                <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-1.5">
+                  <Icons.AlertTriangle className="w-4 h-4 text-red-500" />
+                  Critical Medical Alerts
+                </h3>
+                {criticalAlerts.length === 0 ? (
+                  <p className="text-xs text-slate-400">No active critical alerts.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {criticalAlerts.map((m) => {
+                      const res = residents.find((r) => r.id === m.residentId);
+                      return (
+                        <div key={m.id} className="p-2.5 rounded-lg bg-red-50 border border-red-100 text-xs">
+                          <p className="font-semibold text-red-800">{res?.fullName || 'Resident'}</p>
+                          <p className="text-red-700 mt-0.5">{m.conditions} {m.allergies ? `• Allergies: ${m.allergies}` : ''}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Activity Logs */}
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2">
+              <Icons.Activity className="w-4 h-4 text-blue-600" />
+              Recent System Activity
+            </h3>
+            {recentLogs.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-4">No activity logged yet.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {recentLogs.map((log) => (
+                  <div key={log.id} className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs">
+                    <div>
+                      <span className="font-semibold text-slate-800">[{log.module}]</span>{' '}
+                      <span className="text-slate-600">{log.details}</span>
+                    </div>
+                    <span className="text-slate-400 shrink-0">{log.timestamp ? new Date(log.timestamp).toLocaleString() : ''}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 2: RESIDENT MANAGEMENT
+    // =========================================================================
+    const ResidentsModule = ({ residents, rooms, beds, staff, medicalRecords, globalSearch, notify, logActivity }) => {
+      const [search, setSearch] = useState('');
+      const [statusFilter, setStatusFilter] = useState('All');
+      const [genderFilter, setGenderFilter] = useState('All');
+      const [page, setPage] = useState(1);
+      const pageSize = 8;
+
+      const [formOpen, setFormOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [viewing, setViewing] = useState(null);
+      const [deleting, setDeleting] = useState(null);
+      const [saving, setSaving] = useState(false);
+
+      const initialForm = {
+        residentCode: '', fullName: '', photo: '', dob: '', gender: 'Male', bloodGroup: 'O+',
+        phone: '', email: '', address: '', admissionDate: todayISO(), guardianName: '',
+        relationship: '', emergencyContact: '', secondaryContact: '', familyAddress: '',
+        bedId: '', admissionReason: '', assignedStaffId: '', status: 'Active',
+      };
+      const [form, setForm] = useState(initialForm);
+
+      const availableBeds = useMemo(
+        () => beds.filter((b) => b.status === 'Available' || (editing && b.id === editing.bedId)),
+        [beds, editing]
+      );
+
+      const filtered = useMemo(() => {
+        const q = (search || globalSearch).toLowerCase();
+        return residents.filter((r) => {
+          const matchQ = !q || (r.fullName || '').toLowerCase().includes(q) || (r.residentCode || '').toLowerCase().includes(q);
+          const matchStatus = statusFilter === 'All' || r.status === statusFilter;
+          const matchGender = genderFilter === 'All' || r.gender === genderFilter;
+          return matchQ && matchStatus && matchGender;
+        });
+      }, [residents, search, globalSearch, statusFilter, genderFilter]);
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+      const openAdd = () => {
+        const nextNum = String(residents.length + 1).padStart(3, '0');
+        setEditing(null);
+        setForm({ ...initialForm, residentCode: `RES-${new Date().getFullYear()}-${nextNum}` });
+        setFormOpen(true);
+      };
+
+      const openEdit = (res) => {
+        setEditing(res);
+        setForm({ ...initialForm, ...res });
+        setFormOpen(true);
+      };
+
+      const handlePhotoUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const base64 = await resizeImageToBase64(file, 180);
+          setForm((f) => ({ ...f, photo: base64 }));
+        } catch {
+          notify('Could not process image file', 'error');
+        }
+      };
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        if (!form.fullName.trim()) { notify('Full name is required', 'error'); return; }
+        setSaving(true);
+        try {
+          const selectedBed = beds.find((b) => b.id === form.bedId);
+          const payload = {
+            ...form,
+            age: calculateAge(form.dob),
+            roomId: selectedBed ? selectedBed.roomId : null,
+            roomNumber: selectedBed ? selectedBed.roomNumber : '',
+            bedId: selectedBed ? selectedBed.id : null,
+            bedNumber: selectedBed ? selectedBed.bedNumber : '',
+            updatedAt: new Date().toISOString(),
+          };
+          const batch = db.batch();
+
+          if (editing) {
+            if (editing.bedId && editing.bedId !== payload.bedId) {
+              batch.update(getDocRef('beds', editing.bedId), { status: 'Available', residentId: null, residentName: '' });
+            }
+            if (payload.bedId) {
+              batch.update(getDocRef('beds', payload.bedId), { status: 'Occupied', residentId: editing.id, residentName: payload.fullName });
+            }
+            const history = Array.isArray(editing.admissionHistory) ? [...editing.admissionHistory] : [];
+            if (editing.bedId !== payload.bedId && payload.bedNumber) {
+              history.push({ date: todayISO(), note: `Transferred to Room ${payload.roomNumber}, Bed ${payload.bedNumber}` });
+            }
+            batch.update(getDocRef('residents', editing.id), { ...payload, admissionHistory: history });
+            await batch.commit();
+            await logActivity('Updated', 'Residents', `Updated profile for ${payload.fullName} (${payload.residentCode})`);
+            notify('Resident updated successfully', 'success');
+          } else {
+            const newResRef = getColRef('residents').doc();
+            const history = [{ date: payload.admissionDate || todayISO(), note: payload.bedNumber ? `Admitted to Room ${payload.roomNumber}, Bed ${payload.bedNumber}` : 'Registered without bed assignment' }];
+            batch.set(newResRef, { ...payload, admissionHistory: history, createdAt: new Date().toISOString() });
+            if (payload.bedId) {
+              batch.update(getDocRef('beds', payload.bedId), { status: 'Occupied', residentId: newResRef.id, residentName: payload.fullName });
+            }
+            await batch.commit();
+            await logActivity('Created', 'Residents', `Registered new resident ${payload.fullName} (${payload.residentCode})`);
+            notify('Resident registered successfully', 'success');
+          }
+          setFormOpen(false);
+        } catch (err) {
+          notify('Error saving resident: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleDelete = async () => {
+        if (!deleting) return;
+        setSaving(true);
+        try {
+          const batch = db.batch();
+          if (deleting.bedId) {
+            batch.update(getDocRef('beds', deleting.bedId), { status: 'Available', residentId: null, residentName: '' });
+          }
+          batch.delete(getDocRef('residents', deleting.id));
+          await batch.commit();
+          await logActivity('Deleted', 'Residents', `Removed resident ${deleting.fullName} (${deleting.residentCode})`);
+          notify('Resident removed and bed released', 'success');
+          setDeleting(null);
+        } catch (err) {
+          notify('Error deleting resident: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Resident Management</h2>
+              <p className="text-sm text-slate-500">Manage resident profiles, family contacts, and room admissions</p>
+            </div>
+            <button onClick={openAdd} className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm transition">
+              <Icons.UserPlus className="w-4 h-4" /> Register Resident
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input type="text" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search by name or Resident ID..." className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600" />
+            </div>
+            <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="All">All Statuses</option><option value="Active">Active</option><option value="Hospitalized">Hospitalized</option><option value="Discharged">Discharged</option>
+            </select>
+            <select value={genderFilter} onChange={(e) => { setGenderFilter(e.target.value); setPage(1); }} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="All">All Genders</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {paginated.length === 0 ? (
+              <EmptyState icon={Icons.Users} title="No residents found" description="Register a new resident or adjust your search filters." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                      <th className="px-4 py-3">Resident</th>
+                      <th className="px-4 py-3">Age / Blood</th>
+                      <th className="px-4 py-3">Room &amp; Bed</th>
+                      <th className="px-4 py-3">Emergency Contact</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {paginated.map((r) => (
+                      <tr key={r.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <SafeAvatar src={r.photo} name={r.fullName} size="sm" />
+                            <div>
+                              <p className="font-semibold text-slate-900">{r.fullName}</p>
+                              <p className="text-xs text-slate-500">{r.residentCode}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600">{r.age || calculateAge(r.dob)} yrs • <span className="font-medium text-red-600">{r.bloodGroup}</span></td>
+                        <td className="px-4 py-3 text-slate-600">{r.roomNumber ? `Room ${r.roomNumber} (${r.bedNumber})` : <span className="text-slate-400">Unassigned</span>}</td>
+                        <td className="px-4 py-3 text-xs text-slate-600">
+                          <p className="font-medium text-slate-800">{r.guardianName || '-'}</p>
+                          <p>{r.emergencyContact || '-'}</p>
+                        </td>
+                        <td className="px-4 py-3"><Badge variant={r.status === 'Active' ? 'green' : r.status === 'Hospitalized' ? 'red' : 'default'}>{r.status}</Badge></td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button onClick={() => setViewing(r)} title="View Profile" className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Icons.Eye className="w-4 h-4" /></button>
+                            <button onClick={() => openEdit(r)} title="Edit" className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Icons.Edit2 className="w-4 h-4" /></button>
+                            <button onClick={() => setDeleting(r)} title="Delete" className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg"><Icons.Trash2 className="w-4 h-4" /></button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+          </div>
+
+          <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Resident Profile' : 'Register New Resident'} maxWidth="max-w-3xl">
+            <form onSubmit={handleSave} className="space-y-6">
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-3">1. Personal Information</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Resident ID</label><input type="text" readOnly value={form.residentCode} className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-500" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Full Name *</label><input type="text" required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Date of Birth</label><input type="date" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Calculated Age</label><input type="text" readOnly value={form.dob ? `${calculateAge(form.dob)} years` : ''} placeholder="Auto-calculated" className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Gender</label><select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Blood Group</label><select value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((bg) => <option key={bg}>{bg}</option>)}</select></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label><input type="text" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Permanent Address</label><input type="text" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Profile Photograph</label>
+                    <div className="flex items-center gap-3">
+                      {form.photo && <img src={form.photo} alt="Preview" className="w-12 h-12 rounded-full object-cover border" />}
+                      <label className="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">
+                        <Icons.Upload className="w-3.5 h-3.5" /> Upload Photo
+                        <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-3">2. Family &amp; Emergency Information</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Guardian / Family Name</label><input type="text" value={form.guardianName} onChange={(e) => setForm({ ...form, guardianName: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Relationship</label><input type="text" value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })} placeholder="Son, Daughter, Spouse..." className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Emergency Contact *</label><input type="text" required value={form.emergencyContact} onChange={(e) => setForm({ ...form, emergencyContact: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Secondary Contact</label><input type="text" value={form.secondaryContact} onChange={(e) => setForm({ ...form, secondaryContact: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Family Address</label><input type="text" value={form.familyAddress} onChange={(e) => setForm({ ...form, familyAddress: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-blue-600 mb-3">3. Admission &amp; Room Assignment</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div><label className="block text-xs font-medium text-slate-700 mb-1">Admission Date</label><input type="date" value={form.admissionDate} onChange={(e) => setForm({ ...form, admissionDate: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Assign Available Bed</label>
+                    <select value={form.bedId || ''} onChange={(e) => setForm({ ...form, bedId: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                      <option value="">-- Unassigned --</option>
+                      {availableBeds.map((b) => <option key={b.id} value={b.id}>Room {b.roomNumber} — Bed {b.bedNumber}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Assigned Staff Member</label>
+                    <select value={form.assignedStaffId || ''} onChange={(e) => setForm({ ...form, assignedStaffId: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                      <option value="">-- Select Caregiver/Nurse --</option>
+                      {staff.filter((s) => s.status !== 'Inactive').map((s) => <option key={s.id} value={s.id}>{s.fullName} ({s.designation})</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Resident Status</label>
+                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                      <option>Active</option><option>Hospitalized</option><option>Discharged</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Admission Reason</label><textarea rows={2} value={form.admissionReason} onChange={(e) => setForm({ ...form, admissionReason: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50">
+                  {saving ? 'Saving...' : editing ? 'Update Resident' : 'Register Resident'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal isOpen={!!viewing} onClose={() => setViewing(null)} title="Complete Resident Profile" maxWidth="max-w-2xl">
+            {viewing && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                  <div className="flex items-center gap-4">
+                    <SafeAvatar src={viewing.photo} name={viewing.fullName} size="xl" />
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-900">{viewing.fullName}</h3>
+                      <p className="text-xs text-slate-500">{viewing.residentCode} • Admitted {viewing.admissionDate}</p>
+                      <div className="mt-1"><Badge variant={viewing.status === 'Active' ? 'green' : 'amber'}>{viewing.status}</Badge></div>
+                    </div>
+                  </div>
+                  <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg print:hidden">
+                    <Icons.Printer className="w-3.5 h-3.5" /> Print / PDF
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div><span className="text-xs text-slate-500 block">Date of Birth / Age</span>{viewing.dob || '-'} ({viewing.age || calculateAge(viewing.dob)} yrs)</div>
+                  <div><span className="text-xs text-slate-500 block">Gender / Blood Group</span>{viewing.gender} • {viewing.bloodGroup}</div>
+                  <div><span className="text-xs text-slate-500 block">Room &amp; Bed</span>{viewing.roomNumber ? `Room ${viewing.roomNumber} (${viewing.bedNumber})` : 'Unassigned'}</div>
+                  <div><span className="text-xs text-slate-500 block">Assigned Staff</span>{staff.find((s) => s.id === viewing.assignedStaffId)?.fullName || 'Unassigned'}</div>
+                  <div className="col-span-2"><span className="text-xs text-slate-500 block">Permanent Address</span>{viewing.address || '-'}</div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm">
+                  <h4 className="text-xs font-bold uppercase text-slate-500 mb-2">Family &amp; Emergency Contact</h4>
+                  <p className="font-semibold text-slate-900">{viewing.guardianName || '-'} ({viewing.relationship || 'Guardian'})</p>
+                  <p className="text-xs text-slate-600 mt-1">Primary: {viewing.emergencyContact || '-'} {viewing.secondaryContact ? `• Secondary: ${viewing.secondaryContact}` : ''}</p>
+                  <p className="text-xs text-slate-600">{viewing.familyAddress || ''}</p>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-slate-500 mb-2">Linked Medical Records</h4>
+                  {medicalRecords.filter((m) => m.residentId === viewing.id).length === 0 ? (
+                    <p className="text-xs text-slate-400">No medical records recorded yet.</p>
+                  ) : (
+                    medicalRecords.filter((m) => m.residentId === viewing.id).map((m) => (
+                      <div key={m.id} className="p-3 rounded-lg border border-slate-200 text-xs space-y-1 mb-2">
+                        <p><span className="font-semibold">Conditions:</span> {m.conditions}</p>
+                        <p><span className="font-semibold">Medications:</span> {m.medications} ({m.dosage} — {m.schedule})</p>
+                        <p><span className="font-semibold">Allergies:</span> {m.allergies || 'None'} • <span className="font-semibold">Next Checkup:</span> {m.nextAppointment || '-'}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </Modal>
+
+          <ConfirmModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={handleDelete} loading={saving} title="Delete Resident Record" message={`Are you sure you want to remove ${deleting?.fullName}? Their assigned bed will automatically be marked as Available.`} />
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 3: MEDICAL RECORD MANAGEMENT
+    // =========================================================================
+    const MedicalModule = ({ medicalRecords, residents, canAccess, userRole, notify, logActivity }) => {
+      const [residentFilter, setResidentFilter] = useState('All');
+      const [formOpen, setFormOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [deleting, setDeleting] = useState(null);
+      const [saving, setSaving] = useState(false);
+
+      const initialForm = {
+        residentId: '', conditions: '', history: '', allergies: '', medications: '',
+        dosage: '', schedule: '', doctorName: '', doctorContact: '',
+        lastCheckup: todayISO(), nextAppointment: '', notes: '', isCritical: false,
+      };
+      const [form, setForm] = useState(initialForm);
+
+      if (!canAccess) {
+        return (
+          <div className="bg-white rounded-xl border border-slate-200 p-10 text-center max-w-lg mx-auto mt-10">
+            <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3"><Icons.Lock className="w-6 h-6" /></div>
+            <h3 className="text-lg font-bold text-slate-900">Restricted Clinical Access</h3>
+            <p className="text-sm text-slate-500 mt-1">
+              Your current role (<span className="font-semibold">{userRole}</span>) does not have permission to view or modify protected resident medical records.
+            </p>
+          </div>
+        );
+      }
+
+      const filtered = medicalRecords.filter((m) => residentFilter === 'All' || m.residentId === residentFilter);
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        if (!form.residentId) { notify('Please select a resident', 'error'); return; }
+        setSaving(true);
+        try {
+          const resName = residents.find((r) => r.id === form.residentId)?.fullName || 'Resident';
+          if (editing) {
+            await getDocRef('medicalRecords', editing.id).update({ ...form, updatedAt: new Date().toISOString() });
+            await logActivity('Updated', 'Medical Records', `Updated medical record for ${resName}`);
+            notify('Medical record updated', 'success');
+          } else {
+            await getColRef('medicalRecords').add({ ...form, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+            await logActivity('Created', 'Medical Records', `Added medical record for ${resName}`);
+            notify('Medical record added', 'success');
+          }
+          setFormOpen(false);
+        } catch (err) {
+          notify('Failed to save medical record: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleDelete = async () => {
+        if (!deleting) return;
+        setSaving(true);
+        try {
+          await getDocRef('medicalRecords', deleting.id).delete();
+          await logActivity('Deleted', 'Medical Records', `Deleted medical record ID ${deleting.id}`);
+          notify('Medical record deleted', 'success');
+          setDeleting(null);
+        } catch {
+          notify('Error deleting record', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Medical Record Management</h2>
+              <p className="text-sm text-slate-500">Clinical history, medications, allergies, and checkup schedules</p>
+            </div>
+            <button onClick={() => { setEditing(null); setForm(initialForm); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm">
+              <Icons.Plus className="w-4 h-4" /> Add Medical Record
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex items-center gap-3">
+            <label className="text-xs font-semibold text-slate-600">Filter by Resident:</label>
+            <select value={residentFilter} onChange={(e) => setResidentFilter(e.target.value)} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white min-w-[220px]">
+              <option value="All">All Residents</option>
+              {residents.map((r) => <option key={r.id} value={r.id}>{r.fullName} ({r.residentCode})</option>)}
+            </select>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200">
+              <EmptyState icon={Icons.Stethoscope} title="No medical records" description="Add a medical record to track conditions, medications, and checkups." />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {filtered.map((rec) => {
+                const res = residents.find((r) => r.id === rec.residentId);
+                return (
+                  <div key={rec.id} className={`bg-white rounded-xl border p-5 shadow-sm space-y-3 ${rec.isCritical ? 'border-red-300 ring-1 ring-red-100' : 'border-slate-200'}`}>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <SafeAvatar src={res?.photo} name={res?.fullName || 'R'} size="sm" />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-base font-bold text-slate-900">{res?.fullName || 'Unknown Resident'}</h3>
+                            {rec.isCritical && <Badge variant="red">Critical Alert</Badge>}
+                          </div>
+                          <p className="text-xs text-slate-500">Doctor: {rec.doctorName || '-'} {rec.doctorContact ? `(${rec.doctorContact})` : ''}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => { setEditing(rec); setForm({ ...initialForm, ...rec }); setFormOpen(true); }} className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><Icons.Edit2 className="w-4 h-4" /></button>
+                        <button onClick={() => setDeleting(rec)} className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg"><Icons.Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 p-3 rounded-lg">
+                      <div><span className="font-semibold text-slate-700">Conditions:</span> {rec.conditions || '-'}</div>
+                      <div><span className="font-semibold text-slate-700">Allergies:</span> <span className="text-red-600 font-medium">{rec.allergies || 'None'}</span></div>
+                      <div><span className="font-semibold text-slate-700">Medications:</span> {rec.medications || '-'}</div>
+                      <div><span className="font-semibold text-slate-700">Dosage &amp; Schedule:</span> {rec.dosage} {rec.schedule ? `(${rec.schedule})` : ''}</div>
+                      <div><span className="font-semibold text-slate-700">Last Checkup:</span> {rec.lastCheckup || '-'}</div>
+                      <div><span className="font-semibold text-slate-700">Next Appointment:</span> <span className="text-blue-700 font-semibold">{rec.nextAppointment || '-'}</span></div>
+                    </div>
+                    {rec.notes && <p className="text-xs text-slate-600"><span className="font-semibold">Notes:</span> {rec.notes}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Medical Record' : 'Add Medical Record'}>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Resident *</label>
+                  <select required value={form.residentId} onChange={(e) => setForm({ ...form, residentId: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                    <option value="">-- Select Resident --</option>
+                    {residents.map((r) => <option key={r.id} value={r.id}>{r.fullName} ({r.residentCode})</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Medical Conditions</label><input type="text" value={form.conditions} onChange={(e) => setForm({ ...form, conditions: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Allergies</label><input type="text" value={form.allergies} onChange={(e) => setForm({ ...form, allergies: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Previous Medical History</label><input type="text" value={form.history} onChange={(e) => setForm({ ...form, history: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Current Medications</label><input type="text" value={form.medications} onChange={(e) => setForm({ ...form, medications: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Medication Dosage</label><input type="text" value={form.dosage} onChange={(e) => setForm({ ...form, dosage: e.target.value })} placeholder="e.g., 500mg" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Medication Schedule</label><input type="text" value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} placeholder="e.g., Twice daily" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Doctor Name</label><input type="text" value={form.doctorName} onChange={(e) => setForm({ ...form, doctorName: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Doctor Contact</label><input type="text" value={form.doctorContact} onChange={(e) => setForm({ ...form, doctorContact: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Last Medical Checkup</label><input type="date" value={form.lastCheckup} onChange={(e) => setForm({ ...form, lastCheckup: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Next Medical Appointment</label><input type="date" value={form.nextAppointment} onChange={(e) => setForm({ ...form, nextAppointment: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Additional Medical Notes</label><textarea rows={2} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div className="sm:col-span-2 flex items-center gap-2">
+                  <input id="critical-toggle" type="checkbox" checked={form.isCritical} onChange={(e) => setForm({ ...form, isCritical: e.target.checked })} className="w-4 h-4 text-red-600 rounded" />
+                  <label htmlFor="critical-toggle" className="text-xs font-semibold text-red-700">Flag as Critical Medical Alert (displays on Dashboard &amp; Alerts Center)</label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+                <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 text-sm border border-slate-300 rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">{saving ? 'Saving...' : 'Save Record'}</button>
+              </div>
+            </form>
+          </Modal>
+
+          <ConfirmModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={handleDelete} loading={saving} title="Delete Medical Record" message="Are you sure you want to permanently delete this medical record?" />
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 4: ROOM & BED MANAGEMENT
+    // =========================================================================
+    const RoomsModule = ({ rooms, beds, residents, notify, logActivity }) => {
+      const [addOpen, setAddOpen] = useState(false);
+      const [assignModal, setAssignModal] = useState(null);
+      const [selectedResidentId, setSelectedResidentId] = useState('');
+      const [saving, setSaving] = useState(false);
+      const [roomForm, setRoomForm] = useState({ roomNumber: '', roomType: 'Single Suite', capacity: 1, floor: '1st Floor' });
+
+      const handleAddRoom = async (e) => {
+        e.preventDefault();
+        if (!roomForm.roomNumber.trim()) return;
+        if (rooms.some((r) => r.roomNumber === roomForm.roomNumber.trim())) { notify('Room number already exists', 'error'); return; }
+        setSaving(true);
+        try {
+          const batch = db.batch();
+          const roomRef = getColRef('rooms').doc();
+          const cap = Math.max(1, Math.min(8, Number(roomForm.capacity) || 1));
+          batch.set(roomRef, { ...roomForm, roomNumber: roomForm.roomNumber.trim(), capacity: cap, createdAt: new Date().toISOString() });
+          for (let i = 1; i <= cap; i++) {
+            const bedRef = getColRef('beds').doc();
+            batch.set(bedRef, {
+              roomId: roomRef.id, roomNumber: roomForm.roomNumber.trim(), bedNumber: `${roomForm.roomNumber.trim()}-B${i}`,
+              status: 'Available', residentId: null, residentName: '',
+            });
+          }
+          await batch.commit();
+          await logActivity('Created', 'Rooms', `Added Room ${roomForm.roomNumber} with ${cap} bed(s)`);
+          notify(`Room ${roomForm.roomNumber} created with ${cap} beds`, 'success');
+          setAddOpen(false);
+          setRoomForm({ roomNumber: '', roomType: 'Single Suite', capacity: 1, floor: '1st Floor' });
+        } catch (err) {
+          notify('Error creating room: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleAssignOrTransfer = async (e) => {
+        e.preventDefault();
+        if (!assignModal || !selectedResidentId) return;
+        const targetBed = assignModal;
+        if (targetBed.status === 'Occupied') { notify('This bed is already occupied!', 'error'); return; }
+        const res = residents.find((r) => r.id === selectedResidentId);
+        if (!res) return;
+        setSaving(true);
+        try {
+          const batch = db.batch();
+          if (res.bedId) {
+            batch.update(getDocRef('beds', res.bedId), { status: 'Available', residentId: null, residentName: '' });
+          }
+          batch.update(getDocRef('beds', targetBed.id), { status: 'Occupied', residentId: res.id, residentName: res.fullName });
+          const history = Array.isArray(res.admissionHistory) ? [...res.admissionHistory] : [];
+          history.push({ date: todayISO(), note: res.bedId ? `Transferred from ${res.bedNumber} to Room ${targetBed.roomNumber} (${targetBed.bedNumber})` : `Assigned to Room ${targetBed.roomNumber} (${targetBed.bedNumber})` });
+          batch.update(getDocRef('residents', res.id), { roomId: targetBed.roomId, roomNumber: targetBed.roomNumber, bedId: targetBed.id, bedNumber: targetBed.bedNumber, admissionHistory: history });
+          await batch.commit();
+          await logActivity('Assigned', 'Rooms', `Assigned ${res.fullName} to Bed ${targetBed.bedNumber}`);
+          notify(`${res.fullName} assigned to Bed ${targetBed.bedNumber}`, 'success');
+          setAssignModal(null);
+          setSelectedResidentId('');
+        } catch (err) {
+          notify('Assignment failed: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleVacateBed = async (bed) => {
+        setSaving(true);
+        try {
+          const batch = db.batch();
+          batch.update(getDocRef('beds', bed.id), { status: 'Available', residentId: null, residentName: '' });
+          if (bed.residentId) {
+            batch.update(getDocRef('residents', bed.residentId), { roomId: null, roomNumber: '', bedId: null, bedNumber: '' });
+          }
+          await batch.commit();
+          await logActivity('Vacated', 'Rooms', `Vacated Bed ${bed.bedNumber}`);
+          notify(`Bed ${bed.bedNumber} is now available`, 'success');
+        } catch {
+          notify('Error vacating bed', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Room &amp; Bed Management</h2>
+              <p className="text-sm text-slate-500">Visual bed allocation, room capacity, and resident transfers</p>
+            </div>
+            <button onClick={() => setAddOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm">
+              <Icons.Plus className="w-4 h-4" /> Add Room
+            </button>
+          </div>
+
+          {rooms.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200">
+              <EmptyState icon={Icons.BedDouble} title="No rooms configured" description="Add rooms to automatically generate bed inventory and assign residents." />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              {rooms.map((room) => {
+                const roomBeds = beds.filter((b) => b.roomId === room.id);
+                const occ = roomBeds.filter((b) => b.status === 'Occupied').length;
+                return (
+                  <div key={room.id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">Room {room.roomNumber}</h3>
+                        <p className="text-xs text-slate-500">{room.roomType} • {room.floor}</p>
+                      </div>
+                      <Badge variant={occ === roomBeds.length ? 'red' : 'green'}>{occ}/{roomBeds.length} Occupied</Badge>
+                    </div>
+                    <div className="space-y-2.5 flex-1">
+                      {roomBeds.map((bed) => {
+                        const occupant = residents.find((r) => r.id === bed.residentId);
+                        return (
+                          <div key={bed.id} className={`p-3 rounded-xl border flex items-center justify-between ${bed.status === 'Occupied' ? 'bg-blue-50/60 border-blue-200' : 'bg-slate-50 border-slate-200'}`}>
+                            <div className="flex items-center gap-2.5">
+                              {bed.status === 'Occupied' && <SafeAvatar src={occupant?.photo} name={bed.residentName} size="xs" />}
+                              <div>
+                                <p className="text-xs font-bold text-slate-800">{bed.bedNumber}</p>
+                                <p className="text-xs text-slate-600">{bed.status === 'Occupied' ? bed.residentName : 'Available'}</p>
+                              </div>
+                            </div>
+                            {bed.status === 'Occupied' ? (
+                              <button onClick={() => handleVacateBed(bed)} disabled={saving} className="text-xs font-medium text-red-600 hover:underline">Vacate</button>
+                            ) : (
+                              <button onClick={() => { setAssignModal(bed); setSelectedResidentId(''); }} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-blue-200 text-blue-700 rounded-lg hover:bg-blue-50">
+                                <Icons.ArrowRightLeft className="w-3 h-3" /> Assign
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <Modal isOpen={addOpen} onClose={() => setAddOpen(false)} title="Add New Room" maxWidth="max-w-md">
+            <form onSubmit={handleAddRoom} className="space-y-4">
+              <div><label className="block text-xs font-medium text-slate-700 mb-1">Room Number *</label><input type="text" required value={roomForm.roomNumber} onChange={(e) => setRoomForm({ ...roomForm, roomNumber: e.target.value })} placeholder="e.g., 104" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Room Type</label>
+                <select value={roomForm.roomType} onChange={(e) => setRoomForm({ ...roomForm, roomType: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                  <option>Single Suite</option><option>Double Room</option><option>Shared Ward</option><option>Memory Care</option><option>Assisted ICU</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Bed Capacity</label><input type="number" min="1" max="8" value={roomForm.capacity} onChange={(e) => setRoomForm({ ...roomForm, capacity: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Floor</label><input type="text" value={roomForm.floor} onChange={(e) => setRoomForm({ ...roomForm, floor: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+              </div>
+              <div className="flex justify-end gap-3 pt-3 border-t">
+                <button type="button" onClick={() => setAddOpen(false)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">{saving ? 'Creating...' : 'Create Room'}</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal isOpen={!!assignModal} onClose={() => setAssignModal(null)} title={`Assign Resident to Bed ${assignModal?.bedNumber}`} maxWidth="max-w-md">
+            <form onSubmit={handleAssignOrTransfer} className="space-y-4">
+              <p className="text-xs text-slate-500">Select an unassigned resident or an existing resident to transfer them to Room {assignModal?.roomNumber}. Their previous bed will be freed automatically.</p>
+              <select required value={selectedResidentId} onChange={(e) => setSelectedResidentId(e.target.value)} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                <option value="">-- Select Resident --</option>
+                {residents.filter((r) => r.status !== 'Discharged').map((r) => (
+                  <option key={r.id} value={r.id}>{r.fullName} ({r.bedNumber ? `Currently: ${r.bedNumber}` : 'Unassigned'})</option>
+                ))}
+              </select>
+              <div className="flex justify-end gap-3 pt-3 border-t">
+                <button type="button" onClick={() => setAssignModal(null)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">{saving ? 'Assigning...' : 'Confirm Assignment'}</button>
+              </div>
+            </form>
+          </Modal>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 5: STAFF MANAGEMENT
+    // =========================================================================
+    const StaffModule = ({ staff, globalSearch, notify, logActivity }) => {
+      const [search, setSearch] = useState('');
+      const [deptFilter, setDeptFilter] = useState('All');
+      const [formOpen, setFormOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [deleting, setDeleting] = useState(null);
+      const [saving, setSaving] = useState(false);
+
+      const initialForm = {
+        staffCode: '', fullName: '', photo: '', age: '', gender: 'Female',
+        phone: '', email: '', address: '', designation: 'Registered Nurse',
+        joiningDate: todayISO(), salary: '', department: 'Nursing', status: 'Active',
+      };
+      const [form, setForm] = useState(initialForm);
+
+      const filtered = staff.filter((s) => {
+        const q = (search || globalSearch).toLowerCase();
+        const matchQ = !q || (s.fullName || '').toLowerCase().includes(q) || (s.staffCode || '').toLowerCase().includes(q);
+        const matchDept = deptFilter === 'All' || s.department === deptFilter;
+        return matchQ && matchDept;
+      });
+
+      const handlePhoto = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const b64 = await resizeImageToBase64(file, 160);
+        setForm((f) => ({ ...f, photo: b64 }));
+      };
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+          if (editing) {
+            await getDocRef('staff', editing.id).update({ ...form, salary: Number(form.salary) || 0 });
+            await logActivity('Updated', 'Staff', `Updated staff profile ${form.fullName}`);
+            notify('Staff member updated', 'success');
+          } else {
+            await getColRef('staff').add({ ...form, salary: Number(form.salary) || 0, createdAt: new Date().toISOString() });
+            await logActivity('Created', 'Staff', `Added staff member ${form.fullName} (${form.designation})`);
+            notify('Staff member added', 'success');
+          }
+          setFormOpen(false);
+        } catch (err) {
+          notify('Error saving staff: ' + err.message, 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleDelete = async () => {
+        if (!deleting) return;
+        setSaving(true);
+        try {
+          await getDocRef('staff', deleting.id).delete();
+          await logActivity('Deleted', 'Staff', `Removed staff member ${deleting.fullName}`);
+          notify('Staff member removed', 'success');
+          setDeleting(null);
+        } catch {
+          notify('Error removing staff', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Staff Management</h2>
+              <p className="text-sm text-slate-500">Doctors, nurses, caregivers, and administrative personnel</p>
+            </div>
+            <button onClick={() => { setEditing(null); setForm({ ...initialForm, staffCode: `STF-${String(staff.length + 1).padStart(3, '0')}` }); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm">
+              <Icons.Plus className="w-4 h-4" /> Add Staff Member
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap gap-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search staff..." className="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg" />
+            </div>
+            <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)} className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="All">All Departments</option><option>Clinical Care</option><option>Nursing</option><option>Assisted Living</option><option>Physiotherapy</option><option>Administration</option><option>Operations</option>
+            </select>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {filtered.length === 0 ? (
+              <EmptyState icon={Icons.UserCheck} title="No staff members found" description="Add staff members to manage rosters and resident assignments." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                      <th className="px-4 py-3">Staff Member</th>
+                      <th className="px-4 py-3">Designation &amp; Dept</th>
+                      <th className="px-4 py-3">Contact</th>
+                      <th className="px-4 py-3">Salary</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {filtered.map((s) => (
+                      <tr key={s.id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-3 flex items-center gap-3">
+                          <SafeAvatar src={s.photo} name={s.fullName} size="sm" />
+                          <div>
+                            <p className="font-semibold text-slate-900">{s.fullName}</p>
+                            <p className="text-xs text-slate-500">{s.staffCode}</p>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3"><p className="text-slate-900 font-medium">{s.designation}</p><p className="text-xs text-slate-500">{s.department}</p></td>
+                        <td className="px-4 py-3 text-xs text-slate-600"><p>{s.phone}</p><p>{s.email}</p></td>
+                        <td className="px-4 py-3 font-medium text-slate-800">{formatCurrency(s.salary)}/mo</td>
+                        <td className="px-4 py-3"><Badge variant={s.status === 'Active' ? 'green' : 'default'}>{s.status}</Badge></td>
+                        <td className="px-4 py-3 text-right">
+                          <button onClick={() => { setEditing(s); setForm({ ...initialForm, ...s }); setFormOpen(true); }} className="p-1.5 text-slate-500 hover:text-blue-600 rounded-lg"><Icons.Edit2 className="w-4 h-4" /></button>
+                          <button onClick={() => setDeleting(s)} className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg"><Icons.Trash2 className="w-4 h-4" /></button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editing ? 'Edit Staff Member' : 'Add Staff Member'}>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Staff ID</label><input readOnly value={form.staffCode} className="w-full px-3 py-2 text-sm bg-slate-50 border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Full Name *</label><input required value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Designation</label><select value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"><option>Doctor</option><option>Registered Nurse</option><option>Caregiver</option><option>Physiotherapist</option><option>Administrator</option><option>Support Staff</option></select></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Department</label><select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"><option>Clinical Care</option><option>Nursing</option><option>Assisted Living</option><option>Physiotherapy</option><option>Administration</option><option>Operations</option></select></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Phone</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Email</label><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Monthly Salary ($)</label><input type="number" value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Joining Date</label><input type="date" value={form.joiningDate} onChange={(e) => setForm({ ...form, joiningDate: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Status</label><select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"><option>Active</option><option>Inactive</option></select></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Photo</label><input type="file" accept="image/*" onChange={handlePhoto} className="text-xs" /></div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Save Staff</button>
+              </div>
+            </form>
+          </Modal>
+
+          <ConfirmModal isOpen={!!deleting} onClose={() => setDeleting(null)} onConfirm={handleDelete} loading={saving} title="Remove Staff Member" message={`Remove ${deleting?.fullName} from the staff directory?`} />
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 6: ATTENDANCE MANAGEMENT
+    // =========================================================================
+    const AttendanceModule = ({ staff, attendance, notify, logActivity }) => {
+      const [selectedDate, setSelectedDate] = useState(todayISO());
+      const [monthFilter, setMonthFilter] = useState(todayISO().slice(0, 7));
+      const activeStaff = staff.filter((s) => s.status !== 'Inactive');
+
+      const markAttendance = async (staffMember, status) => {
+        try {
+          const existing = attendance.find((a) => a.staffId === staffMember.id && a.date === selectedDate);
+          if (existing) {
+            await getDocRef('attendance', existing.id).update({ status, updatedAt: new Date().toISOString() });
+            notify(`Updated ${staffMember.fullName} to ${status}`, 'success');
+          } else {
+            await getColRef('attendance').add({
+              staffId: staffMember.id, staffName: staffMember.fullName, date: selectedDate, status, createdAt: new Date().toISOString(),
+            });
+            await logActivity('Attendance', 'Attendance', `Marked ${staffMember.fullName} as ${status} on ${selectedDate}`);
+            notify(`Marked ${staffMember.fullName} as ${status}`, 'success');
+          }
+        } catch {
+          notify('Error recording attendance', 'error');
+        }
+      };
+
+      const monthlySummary = useMemo(() => activeStaff.map((s) => {
+        const recs = attendance.filter((a) => a.staffId === s.id && (a.date || '').startsWith(monthFilter));
+        return {
+          ...s,
+          present: recs.filter((r) => r.status === 'Present').length,
+          absent: recs.filter((r) => r.status === 'Absent').length,
+          leave: recs.filter((r) => r.status === 'Leave').length,
+        };
+      }), [activeStaff, attendance, monthFilter]);
+
+      return (
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Staff Attendance Management</h2>
+            <p className="text-sm text-slate-500">Daily roll call with duplicate-entry protection and monthly reports</p>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-slate-900">Daily Attendance Sheet</h3>
+              <input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            {activeStaff.length === 0 ? (
+              <p className="text-xs text-slate-400 py-6 text-center">No active staff members to mark.</p>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {activeStaff.map((s) => {
+                  const rec = attendance.find((a) => a.staffId === s.id && a.date === selectedDate);
+                  return (
+                    <div key={s.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-900">{s.fullName}</p>
+                        <p className="text-xs text-slate-500">{s.designation} • {s.department}</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {['Present', 'Absent', 'Leave'].map((st) => {
+                          const active = rec?.status === st;
+                          const style =
+                            st === 'Present' ? (active ? 'bg-emerald-600 text-white border-emerald-600' : 'text-emerald-700 border-emerald-200 hover:bg-emerald-50')
+                            : st === 'Absent' ? (active ? 'bg-red-600 text-white border-red-600' : 'text-red-700 border-red-200 hover:bg-red-50')
+                            : (active ? 'bg-amber-500 text-white border-amber-500' : 'text-amber-700 border-amber-200 hover:bg-amber-50');
+                          return (
+                            <button key={st} onClick={() => markAttendance(s, st)} className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition ${style}`}>{st}</button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-slate-900">Monthly Attendance Summary</h3>
+              <input type="month" value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)} className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase">
+                    <th className="px-4 py-2.5">Staff Member</th><th className="px-4 py-2.5">Present</th><th className="px-4 py-2.5">Absent</th><th className="px-4 py-2.5">Leave</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {monthlySummary.map((m) => (
+                    <tr key={m.id}>
+                      <td className="px-4 py-2.5 font-medium text-slate-900">{m.fullName}</td>
+                      <td className="px-4 py-2.5 text-emerald-700 font-semibold">{m.present}</td>
+                      <td className="px-4 py-2.5 text-red-600 font-semibold">{m.absent}</td>
+                      <td className="px-4 py-2.5 text-amber-600 font-semibold">{m.leave}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 7: VISITOR MANAGEMENT
+    // =========================================================================
+    const VisitorsModule = ({ visitors, residents, notify, logActivity }) => {
+      const [search, setSearch] = useState('');
+      const [formOpen, setFormOpen] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const initialForm = { visitorName: '', phone: '', residentId: '', relationship: '', visitDate: todayISO(), checkInTime: nowTimeHHMM(), checkOutTime: '', purpose: '' };
+      const [form, setForm] = useState(initialForm);
+
+      const filtered = visitors
+        .filter((v) => !search || (v.visitorName || '').toLowerCase().includes(search.toLowerCase()))
+        .sort((a, b) => (b.visitDate || '').localeCompare(a.visitDate || ''));
+
+      const handleSave = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+          await getColRef('visitors').add({ ...form, createdAt: new Date().toISOString() });
+          await logActivity('Visitor', 'Visitors', `Checked in visitor ${form.visitorName}`);
+          notify('Visitor registered', 'success');
+          setFormOpen(false);
+          setForm(initialForm);
+        } catch {
+          notify('Error registering visitor', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleCheckOut = async (visitor) => {
+        try {
+          await getDocRef('visitors', visitor.id).update({ checkOutTime: nowTimeHHMM() });
+          notify(`${visitor.visitorName} checked out`, 'success');
+        } catch {
+          notify('Error checking out visitor', 'error');
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Visitor Management</h2>
+              <p className="text-sm text-slate-500">Track family visits, check-in/out logs, and security records</p>
+            </div>
+            <button onClick={() => { setForm({ ...initialForm, checkInTime: nowTimeHHMM() }); setFormOpen(true); }} className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl shadow-sm">
+              <Icons.Plus className="w-4 h-4" /> Register Visitor
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search visitor by name..." className="w-full sm:w-80 px-3 py-2 text-sm border border-slate-200 rounded-lg" />
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {filtered.length === 0 ? (
+              <EmptyState icon={Icons.ClipboardList} title="No visitors logged" description="Register incoming visitors to maintain facility security logs." />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase">
+                      <th className="px-4 py-3">Visitor</th><th className="px-4 py-3">Visiting Resident</th><th className="px-4 py-3">Date &amp; Times</th><th className="px-4 py-3">Purpose</th><th className="px-4 py-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filtered.map((v) => {
+                      const res = residents.find((r) => r.id === v.residentId);
+                      return (
+                        <tr key={v.id}>
+                          <td className="px-4 py-3"><p className="font-semibold text-slate-900">{v.visitorName}</p><p className="text-xs text-slate-500">{v.phone} • {v.relationship}</p></td>
+                          <td className="px-4 py-3 text-slate-700">{res?.fullName || '-'}</td>
+                          <td className="px-4 py-3 text-xs text-slate-600">{v.visitDate} • In: {v.checkInTime} {v.checkOutTime ? `• Out: ${v.checkOutTime}` : ''}</td>
+                          <td className="px-4 py-3 text-slate-600">{v.purpose || '-'}</td>
+                          <td className="px-4 py-3 text-right">
+                            {v.checkOutTime ? <Badge>Checked Out</Badge> : <button onClick={() => handleCheckOut(v)} className="px-3 py-1 text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-100">Check Out</button>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title="Register Visitor">
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Visitor Name *</label><input required value={form.visitorName} onChange={(e) => setForm({ ...form, visitorName: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Resident Being Visited *</label>
+                  <select required value={form.residentId} onChange={(e) => setForm({ ...form, residentId: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg bg-white">
+                    <option value="">-- Select Resident --</option>
+                    {residents.map((r) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Relationship</label><input value={form.relationship} onChange={(e) => setForm({ ...form, relationship: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Date of Visit</label><input type="date" value={form.visitDate} onChange={(e) => setForm({ ...form, visitDate: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Check-in Time</label><input type="time" value={form.checkInTime} onChange={(e) => setForm({ ...form, checkInTime: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div className="sm:col-span-2"><label className="block text-xs font-medium text-slate-700 mb-1">Purpose of Visit</label><input value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onClick={() => setFormOpen(false)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Check In Visitor</button>
+              </div>
+            </form>
+          </Modal>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 8: PAYMENT & EXPENSE MANAGEMENT
+    // =========================================================================
+    const FinanceModule = ({ payments, expenses, residents, notify, logActivity }) => {
+      const [subTab, setSubTab] = useState('payments');
+      const [payOpen, setPayOpen] = useState(false);
+      const [expOpen, setExpOpen] = useState(false);
+      const [receipt, setReceipt] = useState(null);
+      const [saving, setSaving] = useState(false);
+
+      const [payForm, setPayForm] = useState({ residentId: '', amount: '', paymentDate: todayISO(), method: 'Bank Transfer', transactionId: `TXN-${Math.floor(10000 + Math.random() * 90000)}`, status: 'Paid', notes: '' });
+      const [expForm, setExpForm] = useState({ title: '', category: 'Medical Supplies', amount: '', date: todayISO(), notes: '' });
+
+      const totalCollected = payments.filter((p) => p.status === 'Paid').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const totalPending = payments.filter((p) => p.status !== 'Paid').reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      const totalExpenses = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const netBalance = totalCollected - totalExpenses;
+
+      const handleSavePayment = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+          await getColRef('payments').add({ ...payForm, amount: Number(payForm.amount) || 0, createdAt: new Date().toISOString() });
+          await logActivity('Payment', 'Finance', `Recorded payment ${formatCurrency(payForm.amount)} (${payForm.status})`);
+          notify('Payment recorded', 'success');
+          setPayOpen(false);
+        } catch {
+          notify('Error recording payment', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      const handleMarkPaid = async (p) => {
+        try {
+          await getDocRef('payments', p.id).update({ status: 'Paid' });
+          notify('Payment marked as Paid', 'success');
+        } catch {
+          notify('Error updating payment', 'error');
+        }
+      };
+
+      const handleSaveExpense = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+          await getColRef('expenses').add({ ...expForm, amount: Number(expForm.amount) || 0, createdAt: new Date().toISOString() });
+          await logActivity('Expense', 'Finance', `Recorded expense: ${expForm.title} (${formatCurrency(expForm.amount)})`);
+          notify('Expense recorded', 'success');
+          setExpOpen(false);
+        } catch {
+          notify('Error recording expense', 'error');
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Payments &amp; Expenses</h2>
+              <p className="text-sm text-slate-500">Resident billing, printable receipts, and facility expense ledger</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setPayOpen(true)} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-xl">+ Record Payment</button>
+              <button onClick={() => setExpOpen(true)} className="px-4 py-2 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-xl">+ Add Expense</button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <KpiCard title="Total Collected" value={formatCurrency(totalCollected)} icon={Icons.CheckCircle2} color="emerald" />
+            <KpiCard title="Pending Dues" value={formatCurrency(totalPending)} icon={Icons.Clock} color="amber" />
+            <KpiCard title="Total Expenses" value={formatCurrency(totalExpenses)} icon={Icons.CreditCard} color="slate" />
+            <KpiCard title="Net Balance" value={formatCurrency(netBalance)} icon={Icons.TrendingUp} color="blue" />
+          </div>
+
+          <div className="flex gap-2 border-b border-slate-200">
+            <button onClick={() => setSubTab('payments')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition ${subTab === 'payments' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}>Resident Payments ({payments.length})</button>
+            <button onClick={() => setSubTab('expenses')} className={`px-4 py-2.5 text-sm font-semibold border-b-2 transition ${subTab === 'expenses' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'}`}>Facility Expenses ({expenses.length})</button>
+          </div>
+
+          {subTab === 'payments' ? (
+            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase">
+                    <th className="px-4 py-3">Resident</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Date &amp; Method</th><th className="px-4 py-3">Transaction ID</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {payments.map((p) => {
+                    const res = residents.find((r) => r.id === p.residentId);
+                    return (
+                      <tr key={p.id}>
+                        <td className="px-4 py-3 font-medium text-slate-900">{res?.fullName || 'Resident'}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">{formatCurrency(p.amount)}</td>
+                        <td className="px-4 py-3 text-xs text-slate-600">{p.paymentDate} • {p.method}</td>
+                        <td className="px-4 py-3 text-xs font-mono text-slate-500">{p.transactionId}</td>
+                        <td className="px-4 py-3"><Badge variant={p.status === 'Paid' ? 'green' : p.status === 'Overdue' ? 'red' : 'amber'}>{p.status}</Badge></td>
+                        <td className="px-4 py-3 text-right space-x-2">
+                          {p.status !== 'Paid' && <button onClick={() => handleMarkPaid(p)} className="text-xs font-medium text-emerald-700 hover:underline">Mark Paid</button>}
+                          <button onClick={() => setReceipt({ ...p, residentName: res?.fullName || 'Resident' })} className="text-xs font-medium text-blue-600 hover:underline">Receipt</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-slate-50 border-b text-xs font-semibold text-slate-500 uppercase">
+                    <th className="px-4 py-3">Expense Title</th><th className="px-4 py-3">Category</th><th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {expenses.map((ex) => (
+                    <tr key={ex.id}>
+                      <td className="px-4 py-3 font-medium text-slate-900">{ex.title}</td>
+                      <td className="px-4 py-3"><Badge>{ex.category}</Badge></td>
+                      <td className="px-4 py-3 text-xs text-slate-600">{ex.date}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900">{formatCurrency(ex.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <Modal isOpen={payOpen} onClose={() => setPayOpen(false)} title="Record Resident Payment">
+            <form onSubmit={handleSavePayment} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Resident *</label>
+                  <select required value={payForm.residentId} onChange={(e) => setPayForm({ ...payForm, residentId: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg bg-white">
+                    <option value="">-- Select Resident --</option>
+                    {residents.map((r) => <option key={r.id} value={r.id}>{r.fullName}</option>)}
+                  </select>
+                </div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Amount ($) *</label><input type="number" required value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Payment Date</label><input type="date" value={payForm.paymentDate} onChange={(e) => setPayForm({ ...payForm, paymentDate: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Method</label><select value={payForm.method} onChange={(e) => setPayForm({ ...payForm, method: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg bg-white"><option>Bank Transfer</option><option>Cash</option><option>UPI</option><option>Cheque</option></select></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Status</label><select value={payForm.status} onChange={(e) => setPayForm({ ...payForm, status: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg bg-white"><option>Paid</option><option>Pending</option><option>Overdue</option></select></div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onClick={() => setPayOpen(false)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg">Save Payment</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal isOpen={expOpen} onClose={() => setExpOpen(false)} title="Add Facility Expense" maxWidth="max-w-md">
+            <form onSubmit={handleSaveExpense} className="space-y-4">
+              <div><label className="block text-xs font-medium text-slate-700 mb-1">Expense Title *</label><input required value={expForm.title} onChange={(e) => setExpForm({ ...expForm, title: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+                <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg bg-white">
+                  <option>Medical Supplies</option><option>Food &amp; Nutrition</option><option>Utilities</option><option>Maintenance</option><option>Staff Payroll</option><option>Equipment</option><option>Other</option>
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Amount ($) *</label><input type="number" required value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+                <div><label className="block text-xs font-medium text-slate-700 mb-1">Date</label><input type="date" value={expForm.date} onChange={(e) => setExpForm({ ...expForm, date: e.target.value })} className="w-full px-3 py-2 text-sm border rounded-lg" /></div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <button type="button" onClick={() => setExpOpen(false)} className="px-4 py-2 text-sm border rounded-lg">Cancel</button>
+                <button type="submit" disabled={saving} className="px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg">Save Expense</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal isOpen={!!receipt} onClose={() => setReceipt(null)} title="Official Payment Receipt" maxWidth="max-w-md">
+            {receipt && (
+              <div className="space-y-4">
+                <div className="text-center border-b pb-4">
+                  <h3 className="text-base font-bold text-slate-900">OLD AGE HOME MANAGEMENT SYSTEM</h3>
+                  <p className="text-xs text-slate-500">Official Billing Receipt</p>
+                </div>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between"><span className="text-slate-500">Transaction ID:</span><span className="font-mono font-semibold">{receipt.transactionId}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Resident:</span><span className="font-semibold">{receipt.residentName}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Date:</span><span>{receipt.paymentDate}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Method:</span><span>{receipt.method}</span></div>
+                  <div className="flex justify-between"><span className="text-slate-500">Status:</span><Badge variant={receipt.status === 'Paid' ? 'green' : 'amber'}>{receipt.status}</Badge></div>
+                  <div className="flex justify-between pt-3 border-t text-base font-bold"><span>Total Amount:</span><span>{formatCurrency(receipt.amount)}</span></div>
+                </div>
+                <button onClick={() => window.print()} className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg flex items-center justify-center gap-2 print:hidden">
+                  <Icons.Printer className="w-4 h-4" /> Print Receipt
+                </button>
+              </div>
+            )}
+          </Modal>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 9: REPORTS & DOCUMENTS
+    // =========================================================================
+    const ReportsModule = ({ residents, medicalRecords, staff, attendance, beds, payments, expenses, notify }) => {
+      const reports = [
+        { id: 'residents', title: 'Resident Directory Report', desc: 'Complete list of registered residents, room assignments, and emergency contacts.', count: `${residents.length} records`, exportCSV: () => exportToCSV('resident_directory', ['Resident ID', 'Full Name', 'Age', 'Blood Group', 'Room', 'Bed', 'Status', 'Emergency Contact'], residents.map((r) => [r.residentCode, r.fullName, r.age, r.bloodGroup, r.roomNumber, r.bedNumber, r.status, r.emergencyContact])) },
+        { id: 'medical', title: 'Medical Summary Report', desc: 'Active conditions, allergies, medications, and upcoming doctor appointments.', count: `${medicalRecords.length} records`, exportCSV: () => exportToCSV('medical_summary', ['Resident', 'Conditions', 'Allergies', 'Medications', 'Doctor', 'Next Appointment', 'Critical'], medicalRecords.map((m) => [residents.find((r) => r.id === m.residentId)?.fullName || '', m.conditions, m.allergies, m.medications, m.doctorName, m.nextAppointment, m.isCritical ? 'Yes' : 'No'])) },
+        { id: 'staff', title: 'Staff Directory Report', desc: 'All medical, nursing, caregiving, and administrative personnel.', count: `${staff.length} records`, exportCSV: () => exportToCSV('staff_directory', ['Staff ID', 'Full Name', 'Designation', 'Department', 'Phone', 'Salary', 'Status'], staff.map((s) => [s.staffCode, s.fullName, s.designation, s.department, s.phone, s.salary, s.status])) },
+        { id: 'attendance', title: 'Attendance Log Report', desc: 'Staff attendance history across dates with Present, Absent, and Leave statuses.', count: `${attendance.length} entries`, exportCSV: () => exportToCSV('attendance_report', ['Date', 'Staff Name', 'Status'], attendance.map((a) => [a.date, a.staffName, a.status])) },
+        { id: 'occupancy', title: 'Room Occupancy Report', desc: 'Bed-by-bed availability and resident allocation across all rooms.', count: `${beds.length} beds`, exportCSV: () => exportToCSV('room_occupancy', ['Room', 'Bed', 'Status', 'Resident'], beds.map((b) => [b.roomNumber, b.bedNumber, b.status, b.residentName || 'Available'])) },
+        { id: 'payments', title: 'Payment & Billing Report', desc: 'Resident fee transactions, payment methods, and pending dues.', count: `${payments.length} transactions`, exportCSV: () => exportToCSV('payment_report', ['Transaction ID', 'Resident', 'Amount', 'Date', 'Method', 'Status'], payments.map((p) => [p.transactionId, residents.find((r) => r.id === p.residentId)?.fullName || '', p.amount, p.paymentDate, p.method, p.status])) },
+        { id: 'financial', title: 'Monthly Financial Summary Report', desc: 'Combined overview of facility expenses and collected revenue.', count: `${expenses.length} expenses`, exportCSV: () => exportToCSV('financial_expenses', ['Date', 'Title', 'Category', 'Amount'], expenses.map((e) => [e.date, e.title, e.category, e.amount])) },
+      ];
+
+      return (
+        <div className="space-y-5">
+          <div>
+            <h2 className="text-2xl font-bold text-slate-900">Reports &amp; Documents Center</h2>
+            <p className="text-sm text-slate-500">Export real-time Firestore records as CSV spreadsheets or printable PDF reports</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {reports.map((rep) => (
+              <div key={rep.id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <Icons.FileText className="w-5 h-5 text-blue-600" />
+                    <Badge variant="blue">{rep.count}</Badge>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">{rep.title}</h3>
+                  <p className="text-xs text-slate-500 mt-1">{rep.desc}</p>
+                </div>
+                <div className="flex gap-2 mt-5 pt-4 border-t border-slate-100">
+                  <button onClick={() => { rep.exportCSV(); notify(`Downloaded ${rep.title} (CSV)`, 'success'); }} className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded-lg">
+                    <Icons.Download className="w-3.5 h-3.5" /> Export CSV
+                  </button>
+                  <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg">
+                    <Icons.Printer className="w-3.5 h-3.5" /> PDF
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODULE 10: NOTIFICATIONS & ALERTS CENTER
+    // =========================================================================
+    const AlertsModule = ({ notifications, onNavigate }) => (
+      <div className="space-y-5">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Notifications &amp; Alerts Center</h2>
+          <p className="text-sm text-slate-500">Automated clinical, billing, and occupancy alerts</p>
+        </div>
+        {notifications.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200">
+            <EmptyState icon={Icons.CheckCircle2} title="All clear!" description="There are no pending medical, billing, or occupancy alerts right now." />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {notifications.map((n) => (
+              <div key={n.id} className={`bg-white rounded-xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${n.type === 'critical' ? 'border-red-200 bg-red-50/30' : 'border-slate-200'}`}>
+                <div className="flex items-start gap-3">
+                  <div className={`p-2 rounded-lg shrink-0 ${n.type === 'critical' ? 'bg-red-100 text-red-600' : 'bg-blue-50 text-blue-600'}`}>
+                    <Icons.AlertTriangle className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">{n.title}</h4>
+                    <p className="text-xs text-slate-600 mt-0.5">{n.message}</p>
+                  </div>
+                </div>
+                <button onClick={() => onNavigate(n.tab)} className="px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg shrink-0">
+                  Open Module
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+
+    // Mount React App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
